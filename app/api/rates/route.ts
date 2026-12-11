@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 type RateMap = Record<string, number>;
 type SyriaRate = {
@@ -23,45 +23,6 @@ const GLOBAL_SYMBOLS = "TRY,EUR,SAR,EGP,AED,KWD,QAR,BHD,OMR,JOD,GBP";
 
 function validRate(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
-}
-
-async function getOpenExchangeRates(): Promise<ProviderResult> {
-  const appId = process.env.OPEN_EXCHANGE_RATES_APP_ID;
-  if (!appId) throw new Error("OPEN_EXCHANGE_RATES_APP_ID is not configured");
-
-  const url = new URL("https://openexchangerates.org/api/latest.json");
-  url.searchParams.set("app_id", appId);
-  url.searchParams.set("symbols", GLOBAL_SYMBOLS);
-
-  const response = await fetch(url, {
-    headers: { Accept: "application/json" },
-    next: { revalidate: 3600 },
-  });
-  if (!response.ok) throw new Error(`Open Exchange Rates returned ${response.status}`);
-
-  const payload = (await response.json()) as {
-    base?: string;
-    timestamp?: number;
-    rates?: Record<string, unknown>;
-  };
-  if (payload.base !== "USD" || !payload.rates) {
-    throw new Error("Open Exchange Rates returned an unexpected base or payload");
-  }
-
-  const rates: RateMap = {};
-  for (const code of GLOBAL_SYMBOLS.split(",")) {
-    const value = payload.rates[code];
-    if (validRate(value)) rates[code] = value;
-  }
-  if (!rates.TRY || !rates.EUR || !rates.SAR) {
-    throw new Error("Open Exchange Rates response is missing required currencies");
-  }
-
-  return {
-    rates,
-    source: "Open Exchange Rates",
-    updatedAt: payload.timestamp ? new Date(payload.timestamp * 1000).toISOString() : null,
-  };
 }
 
 async function getFrankfurter(): Promise<ProviderResult> {
@@ -102,89 +63,40 @@ async function getFrankfurter(): Promise<ProviderResult> {
 
 async function getGlobalRates(): Promise<ProviderResult | null> {
   try {
-    return await getOpenExchangeRates();
-  } catch (primaryError) {
-    console.error("[rates] Primary provider failed; trying Frankfurter", primaryError);
-    try {
-      return await getFrankfurter();
-    } catch (fallbackError) {
-      console.error("[rates] All global providers failed", fallbackError);
-      return null;
-    }
+    return await getFrankfurter();
+  } catch (error) {
+    console.error("[rates] Frankfurter is temporarily unavailable", error);
+    return null;
   }
 }
 
-async function getSyriaRate(type: "market" | "official"): Promise<SyriaRate | null> {
-  const apiKey = process.env.SYPNOW_API_KEY;
-  if (apiKey) {
-    try {
-      const url = new URL("https://sypnow.com/api/v1/rates/latest");
-      url.searchParams.set("type", type);
-      url.searchParams.set("pair", "USD_SYP");
-
-      // Two-hour upstream cache keeps two SYPNow endpoints within 720 calls/month.
-      const response = await fetch(url, {
-        headers: { "X-API-Key": apiKey, Accept: "application/json" },
-        next: { revalidate: 7200 },
-      });
-      if (!response.ok) throw new Error(`SYPNow returned ${response.status}`);
-
-      const payload = (await response.json()) as {
-        success?: boolean;
-        data?: Array<{
-          pair?: string;
-          buy?: unknown;
-          sell?: unknown;
-          mid?: unknown;
-          timestamp?: string;
-        }>;
-      };
-      const row = payload.data?.find((item) => item.pair === "USD_SYP");
-      if (!payload.success || !row || !validRate(row.buy) || !validRate(row.sell)) {
-        throw new Error("SYPNow returned invalid USD/SYP data");
-      }
-      const mid = validRate(row.mid) ? row.mid : (row.buy + row.sell) / 2;
-      return {
-        buy: row.buy,
-        sell: row.sell,
-        mid,
-        timestamp: row.timestamp ?? null,
-        source: "SYPNow",
-        type,
-        unit: "SYP_NEW",
-      };
-    } catch (error) {
-      console.error(`[rates] SYPNow ${type} rate failed`, error);
-    }
-  }
-
-  const manualValue =
-    type === "market"
-      ? process.env.SYP_MANUAL_MARKET_MID
-      : process.env.SYP_MANUAL_OFFICIAL_MID;
-  const manual = Number(manualValue);
-  const manualUnit = process.env.SYP_MANUAL_UNIT;
-  if (validRate(manual) && (manualUnit === "SYP_NEW" || manualUnit === "SYP_OLD")) {
-    const now = new Date().toISOString();
-    return {
-      buy: manual,
-      sell: manual,
-      mid: manual,
-      timestamp: now,
-      source: "Manual fallback",
-      type: "manual",
-      unit: manualUnit,
+async function getSyriaRates(): Promise<{ market: SyriaRate | null; official: SyriaRate | null }> {
+  try {
+    const city = process.env.SYRIA_CITY || "damascus";
+    const url = new URL("https://liraty.com/api/v1/latest");
+    url.searchParams.set("city", city);
+    const response = await fetch(url, { headers: { Accept: "application/json" }, next: { revalidate: 60 } });
+    if (!response.ok) throw new Error("Liraty returned " + response.status);
+    const payload = (await response.json()) as {
+      updated_at?: string; unit?: string;
+      rates?: Array<{ code?: string; buy?: unknown; sell?: unknown }>;
+      official?: { code?: string; buy?: unknown; sell?: unknown; updated_at?: string };
     };
+    const marketRow = payload.rates?.find((row) => row.code === "USD");
+    const unit = payload.unit === "old" ? "SYP_OLD" : payload.unit === "new" ? "SYP_NEW" : null;
+    const makeRate = (row: { buy?: unknown; sell?: unknown } | undefined, type: "market" | "official", timestamp?: string): SyriaRate | null => {
+      if (!row || !validRate(row.buy) || !validRate(row.sell) || !unit) return null;
+      return { buy: row.buy, sell: row.sell, mid: (row.buy + row.sell) / 2, timestamp: timestamp ?? payload.updated_at ?? null, source: "Liraty", type, unit };
+    };
+    return { market: makeRate(marketRow, "market"), official: makeRate(payload.official, "official", payload.official?.updated_at) };
+  } catch (error) {
+    console.error("[rates] Liraty Syria rates failed", error);
+    return { market: null, official: null };
   }
-  return null;
 }
-
 export async function GET() {
-  const [global, market, official] = await Promise.all([
-    getGlobalRates(),
-    getSyriaRate("market"),
-    getSyriaRate("official"),
-  ]);
+  const [global, syria] = await Promise.all([getGlobalRates(), getSyriaRates()]);
+  const { market, official } = syria;
 
   const response = {
     base: "USD",
@@ -199,13 +111,13 @@ export async function GET() {
       syriaMarketAvailable: Boolean(market),
       syriaOfficialAvailable: Boolean(official),
       // Do not imply that missing or cached rates are live.
-      cachePolicy: "Global upstream: 1h (Frankfurter: 24h); Syria upstream: 2h",
+      cachePolicy: "Global reference rates: 24h; Syria rates: 60s; shared CDN cache: 60s",
     },
   };
 
   return NextResponse.json(response, {
     headers: {
-      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
+      "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
     },
   });
 }
