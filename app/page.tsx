@@ -1,35 +1,139 @@
 "use client";
+
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, BarChart3, ChevronLeft, Clock3, Coins, Globe2, Landmark, Menu, Newspaper, Search, ShieldCheck, TrendingUp } from "lucide-react";
+import {
+  Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpLeft, BarChart3, Bell,
+  ChevronLeft, Clock3, Coins, Globe2, Landmark, Menu, Newspaper, Search,
+  ShieldCheck, Sparkles, TrendingUp, Wallet, Zap
+} from "lucide-react";
+
 type Currency = { code: string; name: string; flag: string; buy: string; sell: string; change: string };
 const currencies: Currency[] = [
-{code:"USD",name:"الدولار الأمريكي",flag:"🇺🇸",buy:"—",sell:"—",change:"—"},
-{code:"TRY",name:"الليرة التركية",flag:"🇹🇷",buy:"—",sell:"—",change:"—"},
-{code:"SYP",name:"الليرة السورية",flag:"🇸🇾",buy:"—",sell:"—",change:"—"},
-{code:"EUR",name:"اليورو",flag:"🇪🇺",buy:"—",sell:"—",change:"—"},
-{code:"SAR",name:"الريال السعودي",flag:"🇸🇦",buy:"—",sell:"—",change:"—"},
-{code:"AED",name:"الدرهم الإماراتي",flag:"🇦🇪",buy:"—",sell:"—",change:"—"},
-{code:"KWD",name:"الدينار الكويتي",flag:"🇰🇼",buy:"—",sell:"—",change:"—"},
-{code:"JOD",name:"الدينار الأردني",flag:"🇯🇴",buy:"—",sell:"—",change:"—"},
-{code:"GBP",name:"الجنيه الإسترليني",flag:"🇬🇧",buy:"—",sell:"—",change:"—"},
-{code:"EGP",name:"الجنيه المصري",flag:"🇪🇬",buy:"—",sell:"—",change:"—"}];
-const sections=["الكل","سورية","تركيا","الخليج","اقتصاد عالمي"];
-const news=[
-{category:"سورية",tag:"اقتصاد",title:"متابعة يومية للتطورات الاقتصادية وأسعار الصرف في سورية",summary:"مساحة مخصصة للأخبار الاقتصادية المحلية والقرارات المؤثرة في الأسواق والمعيشة.",time:"قسم الأخبار",source:"بانتظار ربط المصادر"},
-{category:"تركيا",tag:"أسواق",title:"الليرة التركية والسياسة النقدية: مؤشرات وقراءات يومية",summary:"تغطية لقرارات البنك المركزي والتضخم والتجارة والاستثمار في الاقتصاد التركي.",time:"قسم الأخبار",source:"بانتظار ربط المصادر"},
-{category:"الخليج",tag:"طاقة",title:"اقتصادات الخليج والطاقة والاستثمار",summary:"متابعة التطورات الاقتصادية والسياسية ذات الصلة بدول الخليج.",time:"قسم الأخبار",source:"بانتظار ربط المصادر"}];
-export default function Home(){
-const [query,setQuery]=useState(""); const [section,setSection]=useState("الكل"); const [amount,setAmount]=useState("1"); const [from,setFrom]=useState("USD"); const [to,setTo]=useState("TRY"); const [mobileOpen,setMobileOpen]=useState(false);
-const filtered=useMemo(()=>currencies.filter(c=>(c.name+" "+c.code).toLowerCase().includes(query.toLowerCase())),[query]);
-const filteredNews=news.filter(n=>section==="الكل"||n.category===section||(section==="اقتصاد عالمي"&&n.tag!=="سياسة"));
-return <main>
-<div className="ticker"><div className="container flex items-center justify-between gap-4 py-2 text-xs"><div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-amber-400"/> منصة الدولار اليوم <span className="hidden sm:inline text-slate-400">| أسعار العملات والذهب والأخبار</span></div><div className="text-slate-300">آخر تحديث: عند ربط مصادر البيانات</div></div></div>
-<header className="bg-white border-b border-slate-200"><div className="container flex items-center justify-between gap-4 py-4"><a href="#" className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-900 text-amber-400"><TrendingUp size={27}/></div><div><div className="text-2xl font-bold tracking-tight text-slate-900">الدولار <span className="gold">اليوم</span></div><div className="text-[11px] text-slate-500">DOLLAR TODAY · أسواق وأخبار</div></div></a><nav className="hidden lg:flex items-center">{["الرئيسية","أسعار العملات","الذهب والفضة","الأخبار الاقتصادية","الأخبار السياسية","محول العملات"].map(x=><a className="nav-link" href={x==="الرئيسية"?"#home":x==="أسعار العملات"?"#currencies":x==="محول العملات"?"#converter":"#news"} key={x}>{x}</a>)}</nav><button className="lg:hidden rounded-xl border p-2" onClick={()=>setMobileOpen(!mobileOpen)} aria-label="القائمة"><Menu/></button></div>{mobileOpen&&<div className="container flex flex-wrap pb-3">{["الرئيسية","أسعار العملات","الذهب والفضة","الأخبار","محول العملات"].map(x=><a className="nav-link" href="#currencies" key={x}>{x}</a>)}</div>}</header>
-<section id="home" className="container py-7"><div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-8 text-white md:px-10 md:py-11"><div className="absolute -left-10 -top-20 h-64 w-64 rounded-full border-[35px] border-white/5"/><div className="relative max-w-2xl"><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-xs text-amber-300"><Globe2 size={14}/> نافذتك إلى أسواق المنطقة</div><h1 className="text-3xl font-bold leading-relaxed md:text-4xl">أسعار العملات والذهب، <span className="text-amber-400">والخبر من مصدره</span></h1><p className="mt-2 max-w-xl text-sm leading-7 text-slate-300">تابع حركة الدولار والليرة التركية والسورية واليورو، إلى جانب الأخبار الاقتصادية والسياسية في سورية وتركيا ودول الخليج.</p><div className="mt-6 flex flex-wrap gap-3"><a href="#currencies" className="rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950">تابع أسعار العملات</a><a href="#news" className="rounded-xl border border-white/20 px-5 py-3 text-sm">آخر الأخبار</a></div></div></div></section>
-<section id="currencies" className="container pb-7"><div className="mb-4 flex items-end justify-between"><div><div className="flex items-center gap-2 text-sm font-bold text-slate-900"><BarChart3 size={18} className="gold"/> أسعار الصرف الرئيسية</div><p className="mt-1 text-xs muted">ترتيب العملات حسب الأولوية التحريرية للموقع</p></div><span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">بيانات غير مربوطة بعد</span></div><div className="panel overflow-hidden"><div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div className="text-sm font-bold">أسعار العملات مقابل الدولار</div><div className="relative"><Search className="absolute right-3 top-2.5 text-slate-400" size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن عملة..." className="w-full rounded-xl border border-slate-200 py-2 pe-9 ps-3 text-sm outline-none focus:border-amber-400 sm:w-56"/></div></div><div className="rate-row head"><div>العملة</div><div>شراء</div><div>مبيع</div><div>التغير</div></div>{filtered.map(c=><div className="rate-row" key={c.code}><div className="flex items-center gap-2"><span className="text-xl">{c.flag}</span><div><div className="font-semibold text-slate-800">{c.name}</div><div className="text-[11px] muted">{c.code}</div></div></div><div className="font-semibold tabular-nums">{c.buy}</div><div className="font-semibold tabular-nums">{c.sell}</div><div className="muted">{c.change}</div></div>)}{filtered.length===0&&<div className="p-8 text-center text-sm muted">لا توجد عملة مطابقة.</div>}<div className="border-t bg-slate-50 px-4 py-3 text-xs leading-6 text-slate-500">ستظهر أسعار الشراء والمبيع ومصدر السعر وتوقيت التحديث بعد ربط مزود البيانات. لن تُعرض أرقام تقديرية باعتبارها أسعاراً حقيقية.</div></div></section>
-<section className="container pb-7"><div className="grid gap-4 md:grid-cols-3"><div className="panel p-5"><div className="flex items-center gap-2 font-bold"><Coins className="gold" size={19}/> الذهب والفضة</div><p className="mt-2 text-sm leading-6 muted">أسعار غرام الذهب حسب العيار، الأونصة، الفضة، مع سجل تغير الأسعار.</p><div className="mt-4 flex justify-between border-t pt-3 text-xs"><span className="muted">24 · 22 · 21 · 18 · 14</span><span className="gold font-semibold">قريباً</span></div></div><div className="panel p-5"><div className="flex items-center gap-2 font-bold"><Landmark className="gold" size={19}/> مؤشرات الاقتصاد</div><p className="mt-2 text-sm leading-6 muted">النفط، الطاقة، التضخم، أسعار الفائدة وأهم المؤشرات الاقتصادية.</p><div className="mt-4 flex justify-between border-t pt-3 text-xs"><span className="muted">النفط · الفائدة · التضخم</span><span className="gold font-semibold">قريباً</span></div></div><div className="panel p-5"><div className="flex items-center gap-2 font-bold"><ArrowLeftRight className="gold" size={19}/> محول العملات</div><p className="mt-2 text-sm leading-6 muted">حوّل بين العملات الرئيسية بسهولة بعد تفعيل أسعار الصرف المباشرة.</p><a href="#converter" className="mt-4 inline-flex items-center gap-1 border-t pt-3 text-xs font-semibold gold">افتح المحول <ChevronLeft size={14}/></a></div></div></section>
-<section id="converter" className="container pb-8"><div className="panel p-5 md:p-6"><div className="mb-4 flex items-center gap-2 font-bold"><ArrowLeftRight className="gold"/> محول العملات</div><div className="grid gap-3 md:grid-cols-[1fr_auto_1fr_auto] md:items-end"><label className="text-xs font-semibold text-slate-600">المبلغ والعملة الأصلية<div className="mt-2 flex rounded-xl border border-slate-200"><input value={amount} onChange={e=>setAmount(e.target.value)} type="number" min="0" className="w-full min-w-0 rounded-r-xl px-3 py-3 text-base outline-none"/><select value={from} onChange={e=>setFrom(e.target.value)} className="rounded-l-xl border-r bg-slate-50 px-3 text-sm">{currencies.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}</select></div></label><div className="hidden pb-3 md:block"><ArrowLeftRight className="text-slate-400"/></div><label className="text-xs font-semibold text-slate-600">العملة المطلوبة<div className="mt-2"><select value={to} onChange={e=>setTo(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm">{currencies.map(c=><option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}</select></div></label><div className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500 md:min-w-36"><div className="text-xs">النتيجة</div><div className="mt-1 font-bold text-slate-900">بانتظار ربط الأسعار</div></div></div><p className="mt-3 text-xs muted">المحول غير مفعل حسابياً قبل توفير أسعار صرف موثوقة ومحدثة.</p></div></section>
-<section id="news" className="container pb-10"><div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><div className="flex items-center gap-2 text-lg font-bold"><Newspaper className="gold"/> الأخبار الاقتصادية والسياسية</div><p className="mt-1 text-xs muted">تغطية سورية وتركيا ودول الخليج والأسواق العالمية</p></div><span className="text-xs muted">سيظهر المصدر وتاريخ النشر لكل خبر</span></div><div className="mb-4 flex flex-wrap gap-2">{sections.map(s=><button key={s} onClick={()=>setSection(s)} className={`rounded-full px-4 py-2 text-xs font-semibold ${section===s?"bg-slate-900 text-white":"border bg-white text-slate-600"}`}>{s}</button>)}</div><div className="grid gap-4 md:grid-cols-3">{filteredNews.map((n,i)=><article className="panel overflow-hidden" key={n.category}><div className={`h-2 ${i===0?"bg-amber-400":i===1?"bg-slate-700":"bg-emerald-700"}`}/><div className="p-5"><div className="flex items-center justify-between"><span className="rounded-md bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800">{n.category} · {n.tag}</span><span className="text-[11px] muted">{n.time}</span></div><h3 className="mt-4 font-bold leading-7">{n.title}</h3><p className="mt-2 text-sm leading-6 muted">{n.summary}</p><div className="mt-5 flex items-center justify-between border-t pt-3 text-[11px] muted"><span>{n.source}</span><span className="flex items-center gap-1"><Clock3 size={13}/> تحديث تلقائي لاحقاً</span></div></div></article>)}</div><div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-xs leading-6 text-slate-500"><ShieldCheck className="mb-2 text-emerald-700" size={19}/> هذه بطاقات توضيحية لأقسام التغطية وليست أخباراً منشورة. ستُستبدل بمقالات فعلية مرتبطة بمصادرها وروابطها وتواريخ النشر عند إعداد نظام الأخبار.</div></section>
-<footer className="bg-slate-900 py-8 text-white"><div className="container flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div><div className="text-xl font-bold">الدولار <span className="text-amber-400">اليوم</span></div><p className="mt-1 text-xs text-slate-400">مرجعك لأسعار الصرف والذهب وأخبار المنطقة.</p></div><div className="text-xs leading-6 text-slate-400">تنويه: الأسعار المنشورة لأغراض المعلومات، ويجب توضيح مصدرها وتوقيت تحديثها. لا تمثل توصية مالية.</div></div><div className="container mt-6 border-t border-white/10 pt-4 text-center text-[11px] text-slate-500">© {new Date().getFullYear()} الدولار اليوم · جميع الحقوق محفوظة</div></footer>
-</main>;
+  { code: "USD", name: "الدولار الأمريكي", flag: "🇺🇸", buy: "—", sell: "—", change: "—" },
+  { code: "TRY", name: "الليرة التركية", flag: "🇹🇷", buy: "—", sell: "—", change: "—" },
+  { code: "SYP", name: "الليرة السورية", flag: "🇸🇾", buy: "—", sell: "—", change: "—" },
+  { code: "EUR", name: "اليورو", flag: "🇪🇺", buy: "—", sell: "—", change: "—" },
+  { code: "SAR", name: "الريال السعودي", flag: "🇸🇦", buy: "—", sell: "—", change: "—" },
+  { code: "AED", name: "الدرهم الإماراتي", flag: "🇦🇪", buy: "—", sell: "—", change: "—" },
+  { code: "KWD", name: "الدينار الكويتي", flag: "🇰🇼", buy: "—", sell: "—", change: "—" },
+  { code: "QAR", name: "الريال القطري", flag: "🇶🇦", buy: "—", sell: "—", change: "—" },
+  { code: "BHD", name: "الدينار البحريني", flag: "🇧🇭", buy: "—", sell: "—", change: "—" },
+  { code: "OMR", name: "الريال العُماني", flag: "🇴🇲", buy: "—", sell: "—", change: "—" },
+  { code: "JOD", name: "الدينار الأردني", flag: "🇯🇴", buy: "—", sell: "—", change: "—" },
+  { code: "GBP", name: "الجنيه الإسترليني", flag: "🇬🇧", buy: "—", sell: "—", change: "—" },
+  { code: "EGP", name: "الجنيه المصري", flag: "🇪🇬", buy: "—", sell: "—", change: "—" }
+];
+const sections = ["الكل", "سورية", "تركيا", "الخليج", "اقتصاد عالمي", "سياسة"];
+const news = [
+  { category: "سورية", tag: "اقتصاد", title: "اقتصاد سورية وأسواق الصرف", summary: "متابعة القرارات الاقتصادية والتجارة والطاقة وحركة الأسواق المحلية.", source: "سيظهر مصدر الخبر عند الربط" },
+  { category: "تركيا", tag: "أسواق", title: "تركيا: الليرة والسياسة النقدية", summary: "قرارات البنك المركزي والتضخم والتجارة والاستثمار والعلاقات الإقليمية.", source: "سيظهر مصدر الخبر عند الربط" },
+  { category: "الخليج", tag: "اقتصاد", title: "اقتصادات الخليج والطاقة والاستثمار", summary: "أخبار السعودية والإمارات وقطر والكويت والبحرين وعُمان.", source: "سيظهر مصدر الخبر عند الربط" },
+  { category: "سياسة", tag: "سياسة", title: "تطورات سياسية تؤثر في المنطقة", summary: "تغطية للشأن السوري والتركي والخليجي من مصادر إخبارية موثوقة ومتعددة.", source: "سيظهر مصدر الخبر عند الربط" },
+  { category: "اقتصاد عالمي", tag: "أسواق عالمية", title: "الدولار والذهب والنفط في الأسواق العالمية", summary: "قراءة في أبرز المؤشرات والقرارات الاقتصادية العالمية وانعكاساتها الإقليمية.", source: "سيظهر مصدر الخبر عند الربط" },
+  { category: "سورية", tag: "سياسة", title: "الشأن السوري: ملفات وقرارات وتطورات", summary: "مساحة للأخبار السياسية السورية ذات الأثر المحلي والإقليمي.", source: "سيظهر مصدر الخبر عند الربط" }
+];
+
+function MarketWave() {
+  return <div className="wave-wrap" aria-label="رسم توضيحي متحرك لحركة السوق">
+    <div className="wave-grid" />
+    <svg viewBox="0 0 640 190" preserveAspectRatio="none" className="wave-svg">
+      <defs>
+        <linearGradient id="waveFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#31d6a0" stopOpacity=".28"/><stop offset="100%" stopColor="#31d6a0" stopOpacity="0"/></linearGradient>
+      </defs>
+      <path className="wave-area" d="M0 148 C35 140 40 112 78 122 S126 151 158 116 S210 84 240 102 S286 133 320 91 S368 102 396 72 S440 96 470 58 S520 73 548 44 S602 60 640 20 L640 190 L0 190 Z" fill="url(#waveFill)"/>
+      <path className="wave-line" d="M0 148 C35 140 40 112 78 122 S126 151 158 116 S210 84 240 102 S286 133 320 91 S368 102 396 72 S440 96 470 58 S520 73 548 44 S602 60 640 20" fill="none" stroke="#38d9a5" strokeWidth="3" strokeLinecap="round"/>
+    </svg>
+    <div className="wave-label"><span className="live-dot" /> حركة مرئية تجريبية · بانتظار ربط بيانات السوق</div>
+  </div>;
+}
+
+export default function Home() {
+  const [query, setQuery] = useState("");
+  const [section, setSection] = useState("الكل");
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const filtered = useMemo(() => currencies.filter(c => (c.name + " " + c.code).toLowerCase().includes(query.toLowerCase())), [query]);
+  const filteredNews = news.filter(n => section === "الكل" || n.category === section || (section === "اقتصاد عالمي" && n.tag !== "سياسة"));
+
+  return <main className="site-shell">
+    <div className="topline"><div className="container topline-inner">
+      <div className="topline-left"><span className="live-dot" /> منصة الدولار اليوم <span className="topline-sep">/</span><span>الأسواق بين يديك</span></div>
+      <div className="topline-right"><Clock3 size={13}/> تحديث البيانات: بعد تفعيل مصادر الأسعار</div>
+    </div></div>
+
+    <div className="ticker-shell" aria-label="شريط العملات المتحرك">
+      <div className="ticker-label"><Activity size={15}/> نبض السوق</div>
+      <div className="ticker-window"><div className="ticker-track">
+        {[0,1].map(copy => <div className="ticker-group" key={copy}>
+          {currencies.slice(0,10).map(c => <div className="ticker-item" key={c.code + copy}>
+            <span className="ticker-flag">{c.flag}</span><b>{c.code}</b><span className="ticker-price">—</span><span className="ticker-change">بانتظار السعر</span>
+          </div>)}
+        </div>)}
+      </div></div>
+      <div className="ticker-status"><span className="status-pulse"/> غير متصل</div>
+    </div>
+
+    <header className="main-header"><div className="container header-inner">
+      <a href="#home" className="brand"><span className="brand-mark"><TrendingUp size={25}/></span><span><strong>الدولار <em>اليوم</em></strong><small>DOLLAR TODAY · MARKET & NEWS</small></span></a>
+      <nav className={mobileOpen ? "main-nav nav-open" : "main-nav"}>
+        <a href="#home" className="active">الرئيسية</a><a href="#currencies">أسعار العملات</a><a href="#assets">الذهب والطاقة</a><a href="#news">الأخبار</a><a href="#converter">محول العملات</a>
+      </nav>
+      <div className="header-actions"><span className="market-chip"><span className="status-pulse"/> متابعة الأسواق</span><button className="mobile-menu" onClick={() => setMobileOpen(!mobileOpen)} aria-label="فتح القائمة"><Menu size={21}/></button></div>
+    </div></header>
+
+    <section id="home" className="container hero-section">
+      <div className="hero-copy">
+        <div className="eyebrow"><Sparkles size={14}/> الصورة الكاملة للأسواق الإقليمية</div>
+        <h1>الأسواق تتحرك.<br/><span>كن في قلب الحدث.</span></h1>
+        <p>أسعار العملات والذهب، وتحليلات وأخبار اقتصادية وسياسية من سورية وتركيا ودول الخليج، في منصة واحدة واضحة وسريعة.</p>
+        <div className="hero-cta"><a className="btn-primary" href="#currencies">استكشف أسعار الصرف <ChevronLeft size={17}/></a><a className="btn-quiet" href="#news">تابع آخر الأخبار</a></div>
+        <div className="hero-trust"><span><ShieldCheck size={15}/> مصادر موثقة</span><span><Zap size={15}/> تحديثات دورية</span><span><Globe2 size={15}/> تغطية إقليمية</span></div>
+      </div>
+      <div className="hero-visual">
+        <div className="visual-top"><span><span className="live-dot"/> MARKET OVERVIEW</span><span className="visual-tag">LIVE DATA · SOON</span></div>
+        <div className="visual-main"><div><small>مؤشر حركة السوق</small><strong>— — —</strong><span className="visual-sub">تُعرض المؤشرات عند ربط مزود البيانات</span></div><div className="visual-icon"><Activity size={23}/></div></div>
+        <MarketWave/>
+        <div className="visual-bottom"><div><small>العملات الرئيسية</small><b>USD · TRY · SYP · EUR</b></div><div className="visual-bars" aria-hidden="true">{[25,42,34,58,48,70,55,82,66,92,76,100].map((h,i)=><i key={i} style={{"--bar-height":h+"%","--bar-delay":i*55+"ms"} as React.CSSProperties}/>)}</div></div>
+      </div>
+    </section>
+
+    <section className="container stats-grid">
+      <div className="stat-card featured"><div className="stat-head"><span>العملة الرئيسية</span><span className="stat-icon">$</span></div><div className="stat-name"><span>🇺🇸</span> الدولار الأمريكي</div><div className="stat-value">— <small>مقابل العملات</small></div><div className="stat-foot"><span>USD</span><span>بانتظار ربط المصدر</span></div></div>
+      <div className="stat-card"><div className="stat-head"><span>السوق التركي</span><span className="stat-icon">₺</span></div><div className="stat-name"><span>🇹🇷</span> الليرة التركية</div><div className="stat-value">—</div><div className="stat-foot"><span>TRY</span><span>بانتظار ربط المصدر</span></div></div>
+      <div className="stat-card"><div className="stat-head"><span>السوق السوري</span><span className="stat-icon">S</span></div><div className="stat-name"><span>🇸🇾</span> الليرة السورية</div><div className="stat-value">—</div><div className="stat-foot"><span>SYP</span><span>بانتظار ربط المصدر</span></div></div>
+      <div className="stat-card"><div className="stat-head"><span>منطقة اليورو</span><span className="stat-icon">€</span></div><div className="stat-name"><span>🇪🇺</span> اليورو</div><div className="stat-value">—</div><div className="stat-foot"><span>EUR</span><span>بانتظار ربط المصدر</span></div></div>
+    </section>
+
+    <section id="currencies" className="container section-block">
+      <div className="section-heading"><div><div className="section-kicker">CURRENCY EXCHANGE</div><h2>أسعار <span>العملات</span></h2><p>الأسعار مقابل الدولار الأمريكي · مرتبة حسب أولويات الموقع</p></div><div className="section-live"><span className="status-pulse"/> مصدر الأسعار غير مربوط</div></div>
+      <div className="market-panel">
+        <div className="panel-toolbar"><div className="panel-title"><BarChart3 size={19}/> لوحة أسعار الصرف</div><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن عملة أو رمز..."/></label></div>
+        <div className="currency-head"><span>العملة</span><span>شراء</span><span>مبيع</span><span>التغير</span></div>
+        {filtered.map((c,i)=><div className="currency-row" key={c.code} style={{"--row-delay":i*45+"ms"} as React.CSSProperties}><div className="currency-name"><span className="currency-flag">{c.flag}</span><span><b>{c.name}</b><small>{c.code}</small></span></div><b className="price-value">{c.buy}</b><b className="price-value">{c.sell}</b><span className="change-flat">{c.change}</span></div>)}
+        {filtered.length===0&&<div className="empty-state">لا توجد عملة مطابقة لبحثك.</div>}
+        <div className="panel-note"><ShieldCheck size={15}/> لن تظهر أسعار فعلية قبل اعتماد مصدر موثوق، مع فصل السعر الرسمي عن الموازي حيث يلزم.</div>
+      </div>
+    </section>
+
+    <section id="assets" className="container section-block">
+      <div className="section-heading"><div><div className="section-kicker">COMMODITIES & INDICATORS</div><h2>ما وراء <span>العملات</span></h2><p>مؤشرات تساعدك على فهم المشهد الاقتصادي</p></div></div>
+      <div className="feature-grid">
+        <article className="feature-card"><div className="feature-icon gold-icon"><Coins/></div><div><h3>الذهب والفضة</h3><p>أسعار الغرام بحسب العيار، الأونصة، الفضة وسجل حركة الأسعار.</p></div><span className="coming">قريباً</span><div className="feature-line gold-line"/></article>
+        <article className="feature-card"><div className="feature-icon blue-icon"><Landmark/></div><div><h3>النفط والطاقة</h3><p>أسعار النفط ومؤشرات الطاقة والبيانات المؤثرة في الأسواق.</p></div><span className="coming">قريباً</span><div className="feature-line blue-line"/></article>
+        <article className="feature-card"><div className="feature-icon green-icon"><ArrowLeftRight/></div><div><h3>محول العملات</h3><p>تحويل بين العملات الرئيسية وفق أحدث الأسعار المتاحة.</p></div><a href="#converter" className="feature-link">افتح المحول <ChevronLeft size={15}/></a><div className="feature-line green-line"/></article>
+      </div>
+    </section>
+
+    <section id="converter" className="container section-block">
+      <div className="converter-panel"><div className="converter-copy"><div className="section-kicker">SMART CONVERTER</div><h2>حوّل عملتك <span>بسهولة</span></h2><p>محول العملات سيعمل مباشرة بعد توصيل أسعار الصرف الموثوقة.</p></div><div className="converter-fields"><div className="converter-field"><small>المبلغ</small><strong>1.00</strong><span>USD · دولار أمريكي</span></div><ArrowLeftRight className="converter-swap"/><div className="converter-field"><small>العملة المستهدفة</small><strong>— — —</strong><span>اختر العملة بعد تفعيل المحول</span></div></div><div className="converter-foot"><ShieldCheck size={15}/> أسعار التحويل مرتبطة بالمصدر وتوقيت آخر تحديث.</div></div>
+    </section>
+
+    <section id="news" className="container section-block news-section">
+      <div className="section-heading"><div><div className="section-kicker">REGIONAL BRIEFING</div><h2>المشهد <span>الإخباري</span></h2><p>اقتصاد وسياسة من سورية وتركيا ودول الخليج</p></div><a className="all-news" href="#news">كل التغطيات <ChevronLeft size={16}/></a></div>
+      <div className="news-tabs">{sections.map(s=><button key={s} onClick={()=>setSection(s)} className={section===s?"selected":""}>{s}</button>)}</div>
+      <div className="news-grid">{filteredNews.map((n,i)=><article className="news-card" key={n.category+n.title}><div className="news-art"><span className="news-number">0{i+1}</span><span className="news-symbol">{n.category==="تركيا"?"₺":n.category==="الخليج"?"◈":n.category==="سياسة"?"◎":n.category==="اقتصاد عالمي"?"↗":"◉"}</span><span className="news-category">{n.category} / {n.tag}</span></div><div className="news-content"><h3>{n.title}</h3><p>{n.summary}</p><div className="news-meta"><span><Clock3 size={13}/> بانتظار النشر</span><span>{n.source}</span></div></div></article>)}</div>
+      <div className="editorial-note"><Newspaper size={17}/><span>هذه مساحات تصميمية للأقسام وليست أخباراً منشورة. ستظهر الأخبار الفعلية مع عنوانها ومصدرها ورابطها وتاريخ النشر بعد ربط مصادر التحرير.</span></div>
+    </section>
+
+    <footer className="site-footer"><div className="container footer-main"><div className="brand footer-brand"><span className="brand-mark"><TrendingUp size={24}/></span><span><strong>الدولار <em>اليوم</em></strong><small>DOLLAR TODAY</small></span></div><p>منصة لمتابعة أسعار الصرف والذهب وأخبار الاقتصاد والسياسة في المنطقة.</p><div className="footer-links"><a href="#currencies">أسعار العملات</a><a href="#assets">الذهب والطاقة</a><a href="#news">الأخبار</a></div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} الدولار اليوم</span><span>البيانات لأغراض المعلومات، وليست توصية مالية.</span></div></footer>
+  </main>;
 }
