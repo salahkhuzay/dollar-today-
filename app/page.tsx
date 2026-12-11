@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpLeft, BarChart3, Bell,
   ChevronLeft, Clock3, Coins, Globe2, Landmark, Menu, Newspaper, Search, Gem, CircleDollarSign,
@@ -8,6 +8,18 @@ import {
 } from "lucide-react";
 
 type Currency = { code: string; name: string; flag: string; buy: string; sell: string; change: string };
+type RatesPayload = {
+  rates: Record<string, number>;
+  syria: {
+    market: { buy: number; sell: number; mid: number; timestamp: string | null; source: string } | null;
+    official: { buy: number; sell: number; mid: number; timestamp: string | null; source: string } | null;
+  };
+  meta: { globalSource: string | null; globalUpdatedAt: string | null; globalAvailable: boolean };
+};
+const formatRate = (value?: number, digits = 2) =>
+  typeof value === "number" && Number.isFinite(value)
+    ? new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value)
+    : "—";
 const currencies: Currency[] = [
   { code: "USD", name: "الدولار الأمريكي", flag: "🇺🇸", buy: "—", sell: "—", change: "—" },
   { code: "TRY", name: "الليرة التركية", flag: "🇹🇷", buy: "—", sell: "—", change: "—" },
@@ -51,13 +63,41 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [section, setSection] = useState("الكل");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const filtered = useMemo(() => currencies.filter(c => !["USD","TRY","SYP","EUR","SAR"].includes(c.code) && (c.name + " " + c.code).toLowerCase().includes(query.toLowerCase())), [query]);
+  const [ratesData, setRatesData] = useState<RatesPayload | null>(null);
+  const [ratesLoading, setRatesLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const loadRates = async () => {
+      try {
+        const response = await fetch("/api/rates", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Rates API returned ${response.status}`);
+        const payload = (await response.json()) as RatesPayload;
+        if (active) setRatesData(payload);
+      } catch (error) {
+        console.error("Unable to load cached currency rates", error);
+      } finally {
+        if (active) setRatesLoading(false);
+      }
+    };
+    void loadRates();
+    const interval = window.setInterval(loadRates, 5 * 60 * 1000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, []);
+
+  const filtered = useMemo(() => currencies
+    .filter(c => !["USD","TRY","SYP","EUR","SAR"].includes(c.code))
+    .filter(c => (c.name + " " + c.code).toLowerCase().includes(query.toLowerCase()))
+    .map(c => {
+      const rate = ratesData?.rates?.[c.code];
+      return rate ? { ...c, buy: formatRate(rate), sell: formatRate(rate) } : c;
+    }), [query, ratesData]);
   const filteredNews = news.filter(n => section === "الكل" || n.category === section || (section === "اقتصاد عالمي" && n.tag !== "سياسة"));
 
   return <main className="site-shell">
     <div className="topline"><div className="container topline-inner">
       <div className="topline-left"><span className="live-dot" /> منصة الدولار اليوم <span className="topline-sep">/</span><span>الأسواق بين يديك</span></div>
-      <div className="topline-right"><Clock3 size={13}/> تحديث البيانات: بعد تفعيل مصادر الأسعار</div>
+      <div className="topline-right"><Clock3 size={13}/> {ratesData?.meta.globalUpdatedAt ? `آخر تحديث: ${new Date(ratesData.meta.globalUpdatedAt).toLocaleString("ar")}` : ratesLoading ? "جارٍ تحميل الأسعار" : "الأسعار المرجعية غير متاحة"}</div>
     </div></div>
 
     <div className="ticker-shell" aria-label="شريط العملات المتحرك">
@@ -65,7 +105,7 @@ export default function Home() {
       <div className="ticker-window"><div className="ticker-track">
         {[0,1].map(copy => <div className="ticker-group" key={copy}>
           {currencies.slice(0,10).map(c => <div className="ticker-item" key={c.code + copy}>
-            <span className="ticker-flag">{c.flag}</span><b>{c.code}</b><span className="ticker-price">—</span><span className="ticker-change">بانتظار السعر</span>
+            <span className="ticker-flag">{c.flag}</span><b>{c.code}</b><span className="ticker-price">{ratesData?.rates?.[c.code] ? formatRate(ratesData.rates[c.code]) : "—"}</span><span className="ticker-change">{ratesData?.meta.globalSource ?? "بانتظار السعر"}</span>
           </div>)}
         </div>)}
       </div></div>
@@ -97,37 +137,37 @@ export default function Home() {
     </section>
 
     <section className="container rates-overview" aria-label="أسعار الصرف الرئيسية">
-      <div className="rates-focus-heading"><div><div className="section-kicker">TOP EXCHANGE RATES</div><h2>أسعار الصرف <span>مباشرة على الواجهة</span></h2></div><span className="section-live"><i className="status-pulse"/> بانتظار ربط مصدر الأسعار</span></div>
+      <div className="rates-focus-heading"><div><div className="section-kicker">TOP EXCHANGE RATES</div><h2>أسعار الصرف <span>مباشرة على الواجهة</span></h2></div><span className="section-live"><i className="status-pulse"/> {ratesData?.meta.globalSource ?? (ratesLoading ? "جارٍ التحميل" : "المصدر غير متاح")}</span></div>
       <div className="primary-rates">
         <article className="primary-rate-card main-rate">
           <div className="rate-card-top"><span className="rate-label"><span className="rate-live-dot"/> السعر الأبرز · السوق التركي</span><span className="rate-icon">₺</span></div>
           <div className="pair-title"><span className="pair-flag">🇺🇸</span><b>الدولار الأمريكي</b><span className="pair-divider">/</span><span className="pair-flag">🇹🇷</span><b>الليرة التركية</b></div>
           <div className="pair-code">USD <span>→</span> TRY</div>
-          <div className="pair-price">— <small>ليرة تركية</small></div>
-          <div className="rate-card-bottom"><span>سعر الصرف</span><span className="rate-pending">سيظهر السعر بعد الربط</span></div>
+          <div className="pair-price">{formatRate(ratesData?.rates?.TRY)} <small>ليرة تركية</small></div>
+          <div className="rate-card-bottom"><span>سعر الدولار مقابل الليرة التركية</span><span className="rate-pending">{ratesData?.meta.globalSource ?? "بانتظار مصدر موثوق"}</span></div>
         </article>
         <article className="primary-rate-card syria-rate">
           <div className="rate-card-top"><span className="rate-label">السوق السوري</span><span className="rate-icon">S£</span></div>
           <div className="pair-title"><span className="pair-flag">🇺🇸</span><b>الدولار الأمريكي</b><span className="pair-divider">/</span><span className="pair-flag">🇸🇾</span><b>الليرة السورية</b></div>
           <div className="pair-code">USD <span>→</span> SYP</div>
-          <div className="pair-price">— <small>ليرة سورية</small></div>
-          <div className="rate-card-bottom"><span>رسمي / موازي</span><span className="rate-pending">سيظهر السعر بعد الربط</span></div>
+          <div className="pair-price">{formatRate(ratesData?.syria.market?.mid, 0)} <small>ليرة سورية · السوق الموازي</small></div>
+          <div className="rate-card-bottom"><span>شراء {formatRate(ratesData?.syria.market?.buy, 0)} · مبيع {formatRate(ratesData?.syria.market?.sell, 0)}</span><span className="rate-pending">الرسمي: {formatRate(ratesData?.syria.official?.mid, 0)}</span></div>
         </article>
       </div>
       <div className="secondary-rates">
-        <article className="secondary-rate-card"><span className="secondary-icon euro">€</span><div><small>اليورو مقابل الدولار</small><b>🇪🇺 EUR <span>/</span> 🇺🇸 USD</b></div><strong>—</strong></article>
-        <article className="secondary-rate-card"><span className="secondary-icon sar">﷼</span><div><small>الريال السعودي مقابل الدولار</small><b>🇸🇦 SAR <span>/</span> 🇺🇸 USD</b></div><strong>—</strong></article>
+        <article className="secondary-rate-card"><span className="secondary-icon euro">€</span><div><small>اليورو مقابل الدولار</small><b>🇺🇸 USD <span>/</span> 🇪🇺 EUR</b></div><strong>{formatRate(ratesData?.rates?.EUR, 4)}</strong></article>
+        <article className="secondary-rate-card"><span className="secondary-icon sar">﷼</span><div><small>الدولار مقابل الريال السعودي</small><b>🇺🇸 USD <span>/</span> 🇸🇦 SAR</b></div><strong>{formatRate(ratesData?.rates?.SAR, 4)}</strong></article>
       </div>
     </section>
 
     <section id="currencies" className="container section-block">
-      <div className="section-heading"><div><div className="section-kicker">CURRENCY EXCHANGE</div><h2>أسعار <span>العملات</span></h2><p>الأسعار مقابل الدولار الأمريكي · مرتبة حسب أولويات الموقع</p></div><div className="section-live"><span className="status-pulse"/> مصدر الأسعار غير مربوط</div></div>
+      <div className="section-heading"><div><div className="section-kicker">CURRENCY EXCHANGE</div><h2>أسعار <span>العملات</span></h2><p>الأسعار مقابل الدولار الأمريكي · مرتبة حسب أولويات الموقع</p></div><div className="section-live"><span className="status-pulse"/> {ratesData?.meta.globalSource ?? (ratesLoading ? "جارٍ التحميل" : "المصدر غير متاح")}</div></div>
       <div className="market-panel">
         <div className="panel-toolbar"><div className="panel-title"><BarChart3 size={19}/> لوحة أسعار الصرف</div><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن عملة أو رمز..."/></label></div>
         <div className="currency-head"><span>العملة</span><span>شراء</span><span>مبيع</span><span>التغير</span></div>
         {filtered.map((c,i)=><div className="currency-row" key={c.code} style={{"--row-delay":i*45+"ms"} as React.CSSProperties}><div className="currency-name"><span className="currency-flag">{c.flag}</span><span><b>{c.name}</b><small>{c.code}</small></span></div><b className="price-value">{c.buy}</b><b className="price-value">{c.sell}</b><span className="change-flat">{c.change}</span></div>)}
         {filtered.length===0&&<div className="empty-state">لا توجد عملة مطابقة لبحثك.</div>}
-        <div className="panel-note"><ShieldCheck size={15}/> لن تظهر أسعار فعلية قبل اعتماد مصدر موثوق، مع فصل السعر الرسمي عن الموازي حيث يلزم.</div>
+        <div className="panel-note"><ShieldCheck size={15}/> المصدر العالمي: {ratesData?.meta.globalSource ?? "غير متاح"}. أسعار الليرة السورية مستقلة، ولا تُعرض عند غياب مصدر موثوق.</div>
       </div>
     </section>
 
