@@ -14,7 +14,7 @@ type RatesPayload = {
     market: { buy: number; sell: number; mid: number; timestamp: string | null; source: string } | null;
     official: { buy: number; sell: number; mid: number; timestamp: string | null; source: string } | null;
   };
-  meta: { globalSource: string | null; globalUpdatedAt: string | null; globalAvailable: boolean };
+  meta: { globalSource: string | null; globalUpdatedAt: string | null; globalRateDate?: string | null; globalAvailable: boolean };
 };
 const formatRate = (value?: number, digits = 2) =>
   typeof value === "number" && Number.isFinite(value)
@@ -97,7 +97,7 @@ export default function Home() {
   return <main className="site-shell">
     <div className="topline"><div className="container topline-inner">
       <div className="topline-left"><span className="live-dot" /> منصة الدولار اليوم <span className="topline-sep">/</span><span>الأسواق بين يديك</span></div>
-      <div className="topline-right"><Clock3 size={13}/> {ratesData?.meta.globalUpdatedAt ? `آخر تحديث: ${new Date(ratesData.meta.globalUpdatedAt).toLocaleString("ar")}` : ratesLoading ? "جارٍ تحميل الأسعار" : "الأسعار المرجعية غير متاحة"}</div>
+      <div className="topline-right"><Clock3 size={13}/> {ratesData?.meta.globalUpdatedAt ? `آخر تحديث: ${new Date(ratesData.meta.globalUpdatedAt).toLocaleString("ar")}` : ratesData?.meta.globalRateDate ? `تاريخ السعر المرجعي: ${ratesData.meta.globalRateDate}` : ratesLoading ? "جارٍ تحميل الأسعار" : "الأسعار المرجعية غير متاحة"}</div>
     </div></div>
 
     <div className="ticker-shell" aria-label="شريط العملات المتحرك">
