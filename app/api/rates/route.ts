@@ -10,11 +10,13 @@ type SyriaRate = {
   timestamp: string | null;
   source: string;
   type: "market" | "official" | "manual";
+  unit: "SYP_NEW" | "SYP_OLD";
 };
 type ProviderResult = {
   rates: RateMap;
   source: string;
   updatedAt: string | null;
+  rateDate?: string | null;
 };
 
 const GLOBAL_SYMBOLS = "TRY,EUR,SAR,EGP,AED,KWD,QAR,BHD,OMR,JOD,GBP";
@@ -93,7 +95,8 @@ async function getFrankfurter(): Promise<ProviderResult> {
   return {
     rates,
     source: "Frankfurter (reference rates)",
-    updatedAt: date ? new Date(`${date}T16:00:00Z`).toISOString() : null,
+    updatedAt: null,
+    rateDate: date ?? null,
   };
 }
 
@@ -148,6 +151,7 @@ async function getSyriaRate(type: "market" | "official"): Promise<SyriaRate | nu
         timestamp: row.timestamp ?? null,
         source: "SYPNow",
         type,
+        unit: "SYP_NEW",
       };
     } catch (error) {
       console.error(`[rates] SYPNow ${type} rate failed`, error);
@@ -159,7 +163,8 @@ async function getSyriaRate(type: "market" | "official"): Promise<SyriaRate | nu
       ? process.env.SYP_MANUAL_MARKET_MID
       : process.env.SYP_MANUAL_OFFICIAL_MID;
   const manual = Number(manualValue);
-  if (validRate(manual)) {
+  const manualUnit = process.env.SYP_MANUAL_UNIT;
+  if (validRate(manual) && (manualUnit === "SYP_NEW" || manualUnit === "SYP_OLD")) {
     const now = new Date().toISOString();
     return {
       buy: manual,
@@ -168,6 +173,7 @@ async function getSyriaRate(type: "market" | "official"): Promise<SyriaRate | nu
       timestamp: now,
       source: "Manual fallback",
       type: "manual",
+      unit: manualUnit,
     };
   }
   return null;
@@ -187,6 +193,7 @@ export async function GET() {
     meta: {
       globalSource: global?.source ?? null,
       globalUpdatedAt: global?.updatedAt ?? null,
+      globalRateDate: global?.rateDate ?? null,
       generatedAt: new Date().toISOString(),
       globalAvailable: Boolean(global),
       syriaMarketAvailable: Boolean(market),
