@@ -1,32 +1,22 @@
-# Dollar Today — Data integration
+# Currency data integration
 
-## Currency data API
+## Free providers
 
-The public site reads only from `/api/rates`. It never calls an upstream provider from the browser.
+- Global currencies: Frankfurter (https://api.frankfurter.dev/v2/rates) with USD as base. It supplies daily reference rates, not live dealer quotes.
+- Syrian pound: Liraty (https://liraty.com/api/v1/latest?city=damascus). The API is free for websites and requires visible attribution linking to Liraty. Market and official rates are separate. Values are in new Syrian pounds when unit is new; old pounds when unit is old.
+- Syrian city defaults to Damascus. Set SYRIA_CITY in Vercel to another supported city if required.
 
-### Server environment variables
+## Caching
+- Frankfurter upstream data is cached for 24 hours.
+- Liraty upstream response is cached for 60 seconds, matching the provider's stated cache allowance.
+- The same-origin /api/rates response is CDN-cached for 60 seconds with stale-while-revalidate.
+- Visitors never call external providers directly.
 
-Set these in Vercel Project Settings → Environment Variables (Production and Preview as appropriate):
+## Reliability and display rules
+- Invalid, zero, missing, or unknown-unit rates are rejected.
+- The API returns source and source timestamp for Syrian rates.
+- If a provider fails, its rate is null; the UI must not invent a value or label a reference rate as live.
+- Global rates are daily reference rates and can be stale on weekends and holidays.
+- Liraty states that its prices are indicative and without warranty; display its attribution near Syrian prices.
 
-- `OPEN_EXCHANGE_RATES_APP_ID`: optional primary global rates provider. USD is the base.
-- `SYPNOW_API_KEY`: optional Syria market/official provider. Do not use a SYPNow free key for a commercial/public production site; its free plan is restricted to testing and personal use.
-- `SYP_MANUAL_MARKET_MID`: optional positive manual market USD/SYP mid-rate.
-- `SYP_MANUAL_OFFICIAL_MID`: optional positive manual official USD/SYP rate.
-
-Never commit API keys to this repository or expose them to client-side code.
-
-### Caching and fallback
-
-- Browser requests go to the same-origin `/api/rates` route.
-- The route response is CDN-cached for 5 minutes.
-- Open Exchange Rates upstream responses are cached for 1 hour.
-- If the primary global provider is missing or fails, Frankfurter is used as a daily reference-rate fallback. It is not a live interbank/market quote.
-- SYPNow market and official endpoints are isolated and cached for 2 hours (two calls per refresh cycle, at most about 720 upstream calls in a 30-day month).
-- A manual Syria rate can be used if the API is unavailable. The API reports source and timestamp; manual values must be maintained by an authorized operator.
-- Invalid, zero, or missing rates are rejected. Provider failures do not create fabricated prices.
-
-### Important limitations
-
-- No upstream keys are configured in the Vercel project yet. Global rates can use Frankfurter without a key; Syria rates remain unavailable until a permitted source/key or manual values are configured.
-- The API returns both old/new SYP source metadata where available; SYPNow currently reports the new Syrian pound denomination. Verify the unit before display.
-- Frankfurter publishes reference rates daily, so the UI must not label its fallback as live.
+No API keys are needed. Do not configure paid services or commit secrets.
