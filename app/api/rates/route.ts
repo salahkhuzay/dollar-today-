@@ -61,12 +61,33 @@ async function getFrankfurter(): Promise<ProviderResult> {
   };
 }
 
+async function getCurrencyApiFallback(): Promise<ProviderResult> {
+  const response = await fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json", {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 86400 },
+  });
+  if (!response.ok) throw new Error("Currency API fallback returned " + response.status);
+  const payload = (await response.json()) as { date?: string; usd?: Record<string, unknown> };
+  if (!payload.usd) throw new Error("Currency API fallback returned an invalid payload");
+  const rates: RateMap = {};
+  for (const code of GLOBAL_SYMBOLS.split(",")) {
+    const value = payload.usd[code.toLowerCase()];
+    if (validRate(value)) rates[code] = value;
+  }
+  if (!rates.TRY || !rates.EUR || !rates.SAR) throw new Error("Currency API fallback is missing required currencies");
+  return { rates, source: "Fawaz Currency API (daily fallback)", updatedAt: null, rateDate: payload.date ?? null };
+}
 async function getGlobalRates(): Promise<ProviderResult | null> {
   try {
     return await getFrankfurter();
-  } catch (error) {
-    console.error("[rates] Frankfurter is temporarily unavailable", error);
-    return null;
+  } catch (primaryError) {
+    console.error("[rates] Frankfurter failed; trying the free daily JSON mirror", primaryError);
+    try {
+      return await getCurrencyApiFallback();
+    } catch (fallbackError) {
+      console.error("[rates] All global providers are unavailable", fallbackError);
+      return null;
+    }
   }
 }
 
