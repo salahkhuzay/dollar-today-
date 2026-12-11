@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpLeft, BarChart3, Bell,
-  ChevronLeft, Clock3, Coins, Globe2, Landmark, Menu, Newspaper, Search,
+  ChevronLeft, Clock3, Coins, Globe2, Landmark, Menu, Newspaper, Search, Gem, CircleDollarSign,
   ShieldCheck, Sparkles, TrendingUp, Wallet, Zap
 } from "lucide-react";
 
@@ -51,7 +51,7 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [section, setSection] = useState("الكل");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const filtered = useMemo(() => currencies.filter(c => (c.name + " " + c.code).toLowerCase().includes(query.toLowerCase())), [query]);
+  const filtered = useMemo(() => currencies.filter(c => !["USD","TRY","SYP","EUR","SAR"].includes(c.code) && (c.name + " " + c.code).toLowerCase().includes(query.toLowerCase())), [query]);
   const filteredNews = news.filter(n => section === "الكل" || n.category === section || (section === "اقتصاد عالمي" && n.tag !== "سياسة"));
 
   return <main className="site-shell">
@@ -96,11 +96,28 @@ export default function Home() {
       </div>
     </section>
 
-    <section className="container stats-grid">
-      <div className="stat-card featured"><div className="stat-head"><span>العملة الرئيسية</span><span className="stat-icon">$</span></div><div className="stat-name"><span>🇺🇸</span> الدولار الأمريكي</div><div className="stat-value">— <small>مقابل العملات</small></div><div className="stat-foot"><span>USD</span><span>بانتظار ربط المصدر</span></div></div>
-      <div className="stat-card"><div className="stat-head"><span>السوق التركي</span><span className="stat-icon">₺</span></div><div className="stat-name"><span>🇹🇷</span> الليرة التركية</div><div className="stat-value">—</div><div className="stat-foot"><span>TRY</span><span>بانتظار ربط المصدر</span></div></div>
-      <div className="stat-card"><div className="stat-head"><span>السوق السوري</span><span className="stat-icon">S</span></div><div className="stat-name"><span>🇸🇾</span> الليرة السورية</div><div className="stat-value">—</div><div className="stat-foot"><span>SYP</span><span>بانتظار ربط المصدر</span></div></div>
-      <div className="stat-card"><div className="stat-head"><span>منطقة اليورو</span><span className="stat-icon">€</span></div><div className="stat-name"><span>🇪🇺</span> اليورو</div><div className="stat-value">—</div><div className="stat-foot"><span>EUR</span><span>بانتظار ربط المصدر</span></div></div>
+    <section className="container rates-overview" aria-label="أسعار الصرف الرئيسية">
+      <div className="rates-focus-heading"><div><div className="section-kicker">TOP EXCHANGE RATES</div><h2>أسعار الصرف <span>مباشرة على الواجهة</span></h2></div><span className="section-live"><i className="status-pulse"/> بانتظار ربط مصدر الأسعار</span></div>
+      <div className="primary-rates">
+        <article className="primary-rate-card main-rate">
+          <div className="rate-card-top"><span className="rate-label"><span className="rate-live-dot"/> السعر الأبرز · السوق التركي</span><span className="rate-icon">₺</span></div>
+          <div className="pair-title"><span className="pair-flag">🇺🇸</span><b>الدولار الأمريكي</b><span className="pair-divider">/</span><span className="pair-flag">🇹🇷</span><b>الليرة التركية</b></div>
+          <div className="pair-code">USD <span>→</span> TRY</div>
+          <div className="pair-price">— <small>ليرة تركية</small></div>
+          <div className="rate-card-bottom"><span>سعر الصرف</span><span className="rate-pending">سيظهر السعر بعد الربط</span></div>
+        </article>
+        <article className="primary-rate-card syria-rate">
+          <div className="rate-card-top"><span className="rate-label">السوق السوري</span><span className="rate-icon">S£</span></div>
+          <div className="pair-title"><span className="pair-flag">🇺🇸</span><b>الدولار الأمريكي</b><span className="pair-divider">/</span><span className="pair-flag">🇸🇾</span><b>الليرة السورية</b></div>
+          <div className="pair-code">USD <span>→</span> SYP</div>
+          <div className="pair-price">— <small>ليرة سورية</small></div>
+          <div className="rate-card-bottom"><span>رسمي / موازي</span><span className="rate-pending">سيظهر السعر بعد الربط</span></div>
+        </article>
+      </div>
+      <div className="secondary-rates">
+        <article className="secondary-rate-card"><span className="secondary-icon euro">€</span><div><small>اليورو مقابل الدولار</small><b>🇪🇺 EUR <span>/</span> 🇺🇸 USD</b></div><strong>—</strong></article>
+        <article className="secondary-rate-card"><span className="secondary-icon sar">﷼</span><div><small>الريال السعودي مقابل الدولار</small><b>🇸🇦 SAR <span>/</span> 🇺🇸 USD</b></div><strong>—</strong></article>
+      </div>
     </section>
 
     <section id="currencies" className="container section-block">
@@ -116,10 +133,10 @@ export default function Home() {
 
     <section id="assets" className="container section-block">
       <div className="section-heading"><div><div className="section-kicker">COMMODITIES & INDICATORS</div><h2>ما وراء <span>العملات</span></h2><p>مؤشرات تساعدك على فهم المشهد الاقتصادي</p></div></div>
-      <div className="feature-grid">
-        <article className="feature-card"><div className="feature-icon gold-icon"><Coins/></div><div><h3>الذهب والفضة</h3><p>أسعار الغرام بحسب العيار، الأونصة، الفضة وسجل حركة الأسعار.</p></div><span className="coming">قريباً</span><div className="feature-line gold-line"/></article>
-        <article className="feature-card"><div className="feature-icon blue-icon"><Landmark/></div><div><h3>النفط والطاقة</h3><p>أسعار النفط ومؤشرات الطاقة والبيانات المؤثرة في الأسواق.</p></div><span className="coming">قريباً</span><div className="feature-line blue-line"/></article>
-        <article className="feature-card"><div className="feature-icon green-icon"><ArrowLeftRight/></div><div><h3>محول العملات</h3><p>تحويل بين العملات الرئيسية وفق أحدث الأسعار المتاحة.</p></div><a href="#converter" className="feature-link">افتح المحول <ChevronLeft size={15}/></a><div className="feature-line green-line"/></article>
+      <div className="feature-grid metals-grid">
+        <article className="feature-card metal-card gold-metal"><div className="metal-symbol gold-symbol"><Coins size={27}/></div><div className="metal-heading"><h3>الذهب</h3><span className="metal-code">XAU / USD</span></div><div className="metal-price">— <small>دولار للأونصة</small></div><p>الأونصة العالمية وعيارات الذهب 24 و21 و18.</p><span className="coming">السعر قريباً</span><div className="feature-line gold-line"/></article>
+        <article className="feature-card metal-card silver-metal"><div className="metal-symbol silver-symbol"><Gem size={27}/></div><div className="metal-heading"><h3>الفضة</h3><span className="metal-code">XAG / USD</span></div><div className="metal-price">— <small>دولار للأونصة</small></div><p>السعر الفوري للفضة ومتابعة تغيراتها.</p><span className="coming">السعر قريباً</span><div className="feature-line blue-line"/></article>
+        <article className="feature-card metal-card other-metal"><div className="metal-symbol other-symbol"><Landmark size={27}/></div><div className="metal-heading"><h3>معادن أخرى</h3><span className="metal-code">PLATINUM · PALLADIUM</span></div><div className="metal-price">— <small>أسعار فورية</small></div><p>البلاتين والبلاديوم ومؤشرات المعادن الصناعية.</p><span className="coming">الأسعار قريباً</span><div className="feature-line green-line"/></article>
       </div>
     </section>
 
