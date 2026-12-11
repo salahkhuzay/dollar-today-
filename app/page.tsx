@@ -11,7 +11,7 @@ type Currency = { code: string; name: string; flag: string; buy: string; sell: s
 type RatesPayload = {
   rates: Record<string, number>;
   syria: {
-    market: { buy: number; sell: number; mid: number; timestamp: string | null; source: string } | null;
+    market: { buy: number; sell: number; mid: number; timestamp: string | null; source: string; unit: "SYP_NEW" | "SYP_OLD" } | null;
     official: { buy: number; sell: number; mid: number; timestamp: string | null; source: string } | null;
   };
   meta: { globalSource: string | null; globalUpdatedAt: string | null; globalRateDate?: string | null; globalAvailable: boolean };
@@ -152,7 +152,7 @@ export default function Home() {
           <div className="pair-code">USD <span>→</span> SYP</div>
           <div className="pair-price">{formatRate(ratesData?.syria.market?.mid, 0)} <small>ليرة سورية · السوق الموازي</small></div>
           <div className="rate-card-bottom"><span>شراء {formatRate(ratesData?.syria.market?.buy, 0)} · مبيع {formatRate(ratesData?.syria.market?.sell, 0)}</span><span className="rate-pending">الرسمي: {formatRate(ratesData?.syria.official?.mid, 0)}</span></div>
-          <div className="panel-note">بيانات السوق السوري: <a href="https://liraty.com" target="_blank" rel="noreferrer">ليرتي (Liraty)</a> · الأسعار بالليرة السورية الجديدة</div>
+          <div className="panel-note">بيانات السوق السوري: <a href="https://liraty.com" target="_blank" rel="noreferrer">ليرتي (Liraty)</a> · آخر تحديث: {ratesData?.syria.market?.timestamp ? new Date(ratesData.syria.market.timestamp).toLocaleString("ar") : "غير متاح"}</div>
         </article>
       </div>
       <div className="secondary-rates">
