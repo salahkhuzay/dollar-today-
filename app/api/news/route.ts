@@ -35,7 +35,7 @@ async function fetchFeed(feed: Feed) {
   if (!response.ok) throw new Error("GDELT " + feed.category + " returned " + response.status);
   const payload = (await response.json()) as { articles?: Article[] };
   return (Array.isArray(payload.articles) ? payload.articles : [])
-    .filter((item) => typeof item.title === "string" && typeof item.url === "string" && /^https?:\\/\\//.test(item.url))
+    .filter((item) => typeof item.title === "string" && typeof item.url === "string" && (item.url.startsWith("https://") || item.url.startsWith("http://")))
     .map((item) => ({
       title: (item.title as string).trim(),
       url: item.url as string,
