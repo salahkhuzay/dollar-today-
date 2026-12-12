@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 
 type Currency = { code: string; name: string; flag: string; buy: string; sell: string; change: string };
+type NewsItem = { title: string; url: string; domain: string; publishedAt: string | null; category: string; sourceCountry: string | null };
+type NewsPayload = { articles: NewsItem[]; source: string; updatedAt: string; unavailable?: boolean };
 type RatesPayload = {
   rates: Record<string, number>;
   syria: {
@@ -65,6 +67,8 @@ export default function Home() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [ratesData, setRatesData] = useState<RatesPayload | null>(null);
   const [ratesLoading, setRatesLoading] = useState(true);
+  const [newsData, setNewsData] = useState<NewsPayload | null>(null);
+  const [newsLoading, setNewsLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -92,7 +96,20 @@ export default function Home() {
       const rate = ratesData?.rates?.[c.code];
       return rate ? { ...c, buy: formatRate(rate), sell: formatRate(rate) } : c;
     }), [query, ratesData]);
-  const filteredNews = news.filter(n => section === "الكل" || n.category === section || (section === "اقتصاد عالمي" && n.tag !== "سياسة"));
+  useEffect(() => {
+    let active = true;
+    fetch("/api/news", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error(`News API returned ${response.status}`);
+        return await response.json() as NewsPayload;
+      })
+      .then(payload => { if (active) setNewsData(payload); })
+      .catch(error => console.error("Unable to load economic news", error))
+      .finally(() => { if (active) setNewsLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const filteredNews = (newsData?.articles ?? []).filter(item => section === "الكل" || item.category === section);
 
   return <main className="site-shell">
     <div className="topline"><div className="container topline-inner">
@@ -188,8 +205,17 @@ export default function Home() {
     <section id="news" className="container section-block news-section">
       <div className="section-heading"><div><div className="section-kicker">REGIONAL BRIEFING</div><h2>المشهد <span>الإخباري</span></h2><p>اقتصاد وسياسة من سورية وتركيا ودول الخليج</p></div><a className="all-news" href="#news">كل التغطيات <ChevronLeft size={16}/></a></div>
       <div className="news-tabs">{sections.map(s=><button key={s} onClick={()=>setSection(s)} className={section===s?"selected":""}>{s}</button>)}</div>
-      <div className="news-grid">{filteredNews.map((n,i)=><article className="news-card" key={n.category+n.title}><div className="news-art"><span className="news-number">0{i+1}</span><span className="news-symbol">{n.category==="تركيا"?"₺":n.category==="الخليج"?"◈":n.category==="سياسة"?"◎":n.category==="اقتصاد عالمي"?"↗":"◉"}</span><span className="news-category">{n.category} / {n.tag}</span></div><div className="news-content"><h3>{n.title}</h3><p>{n.summary}</p><div className="news-meta"><span><Clock3 size={13}/> بانتظار النشر</span><span>{n.source}</span></div></div></article>)}</div>
-      <div className="editorial-note"><Newspaper size={17}/><span>هذه مساحات تصميمية للأقسام وليست أخباراً منشورة. ستظهر الأخبار الفعلية مع عنوانها ومصدرها ورابطها وتاريخ النشر بعد ربط مصادر التحرير.</span></div>
+      {newsLoading && <div className="editorial-note"><Clock3 size={17}/><span>جارٍ جلب أحدث الأخبار الاقتصادية…</span></div>}
+      {!newsLoading && filteredNews.length === 0 && <div className="editorial-note"><Newspaper size={17}/><span>لا تتوفر أخبار مطابقة حالياً. قد يتوقف مزود الأخبار مؤقتاً أو لا تكون هناك نتائج ضمن الفترة المحددة.</span></div>}
+      <div className="news-grid">{filteredNews.map((n,i)=><article className="news-card" key={n.url}>
+        <a href={n.url} target="_blank" rel="noopener noreferrer" className="news-article-link" aria-label={`اقرأ الخبر: ${n.title}`}>
+          <div className="news-art"><span className="news-number">{String(i+1).padStart(2,"0")}</span><span className="news-symbol">{n.category==="العملات"?"$":n.category==="الذهب"?"Au":n.category==="الطاقة"?"◈":"↗"}</span><span className="news-category">{n.category}</span></div>
+          <div className="news-content"><h3>{n.title}</h3><p>للاطلاع على تفاصيل الخبر وسياقه، انتقل إلى المصدر الأصلي.</p>
+            <div className="news-meta"><span><Clock3 size={13}/>{n.publishedAt ? new Date(n.publishedAt).toLocaleString("ar") : "وقت الرصد غير متاح"}</span><span>{n.domain}</span></div>
+          </div>
+        </a>
+      </article>)}</div>
+      <div className="editorial-note"><Newspaper size={17}/><span>عناوين وروابط الأخبار مجمعة عبر مشروع GDELT، وتبقى المقالات وحقوق نشرها للمواقع الأصلية. لا ننقل نصوص المقالات. قد تتفاوت التغطية العربية، ولا تمثل العناوين توصية استثمارية.</span></div>
     </section>
 
     <footer className="site-footer"><div className="container footer-main"><div className="brand footer-brand"><span className="brand-mark"><TrendingUp size={24}/></span><span><strong>الدولار <em>اليوم</em></strong><small>DOLLAR TODAY</small></span></div><p>منصة لمتابعة أسعار الصرف والذهب وأخبار الاقتصاد والسياسة في المنطقة.</p><div className="footer-links"><a href="#currencies">أسعار العملات</a><a href="#assets">الذهب والطاقة</a><a href="#news">الأخبار</a></div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} الدولار اليوم</span><span>البيانات لأغراض المعلومات، وليست توصية مالية.</span></div></footer>
