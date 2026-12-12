@@ -100,7 +100,15 @@ export default function Home() {
     const value = ratesData?.rates?.[code];
     return typeof value === "number" && value > 0 ? value : null;
   };
+  // Display the number of selected-currency units for exactly 1 unit of the row currency.
+  // Example: with SYP selected, USD=155 and EUR≈163 (not their reciprocals).
   const rateInDisplayCurrency = (code: string): number | null => {
+    const target = unitsPerUsd(code);
+    const base = unitsPerUsd(displayCurrency);
+    return target !== null && base !== null && target > 0 ? base / target : null;
+  };
+  // For pair cards, show how many target-currency units 1 selected-currency unit buys.
+  const rateFromDisplayCurrency = (code: string): number | null => {
     const target = unitsPerUsd(code);
     const base = unitsPerUsd(displayCurrency);
     return target !== null && base !== null && base > 0 ? target / base : null;
@@ -205,14 +213,14 @@ export default function Home() {
           <div className="rate-card-top"><span className="rate-label"><span className="rate-live-dot"/> السعر الأبرز · السوق التركي</span><span className="rate-icon">₺</span></div>
           <div className="pair-title"><b>{displayCurrency}</b><span className="pair-divider">/</span><span className="pair-flag">🇹🇷</span><b>الليرة التركية</b></div>
           <div className="pair-code">{displayCurrency} <span>→</span> TRY</div>
-          <div className="pair-price">{formatRate(rateInDisplayCurrency("TRY") ?? undefined, 6)} <small>ليرة تركية</small></div>
+          <div className="pair-price">{formatRate(rateFromDisplayCurrency("TRY") ?? undefined, 6)} <small>ليرة تركية</small></div>
           <div className="rate-card-bottom"><span>سعر الدولار مقابل الليرة التركية</span><span className="rate-pending">{ratesData?.meta.globalSource ?? "بانتظار مصدر موثوق"}</span></div>
         </article>
         <article className="primary-rate-card syria-rate">
           <div className="rate-card-top"><span className="rate-label">السوق السوري</span><span className="rate-icon">S£</span></div>
           <div className="pair-title"><b>{displayCurrency}</b><span className="pair-divider">/</span><span className="pair-flag">🇸🇾</span><b>الليرة السورية</b></div>
           <div className="pair-code">{displayCurrency} <span>→</span> SYP</div>
-          <div className="pair-price">{formatRate(rateInDisplayCurrency("SYP") ?? undefined, 6)} <small>ليرة سورية · السوق الموازي</small></div>
+          <div className="pair-price">{formatRate(rateFromDisplayCurrency("SYP") ?? undefined, 6)} <small>ليرة سورية · السوق الموازي</small></div>
           <div className="rate-card-bottom"><span>شراء {formatRate((ratesData?.syria.market?.buy ?? 0) / (unitsPerUsd(displayCurrency) ?? 1), 6)} · مبيع {formatRate((ratesData?.syria.market?.sell ?? 0) / (unitsPerUsd(displayCurrency) ?? 1), 6)}</span><span className="rate-pending">الرسمي: {formatRate(ratesData?.syria.official?.mid ? ratesData.syria.official.mid / (unitsPerUsd(displayCurrency) ?? 1) : undefined, 6)}</span></div>
           <div className="panel-note">بيانات السوق السوري: <a href="https://liraty.com" target="_blank" rel="noreferrer">ليرتي (Liraty)</a> · آخر تحديث: {ratesData?.syria.market?.timestamp ? new Date(ratesData.syria.market.timestamp).toLocaleString("ar") : "غير متاح"}</div>
         </article>
