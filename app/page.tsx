@@ -81,6 +81,41 @@ export default function Home() {
   const [newsLoading, setNewsLoading] = useState(true);
 
   useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("dollar-today-display-currency");
+      if (saved && displayCurrencies.some(([code]) => code === saved)) {
+        setDisplayCurrency(saved);
+        setConverterFrom(saved);
+      }
+    } catch { /* USD remains the default if local storage is unavailable */ }
+  }, []);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("dollar-today-display-currency", displayCurrency); } catch { /* optional preference */ }
+  }, [displayCurrency]);
+
+  const unitsPerUsd = (code: string): number | null => {
+    if (code === "USD") return 1;
+    if (code === "SYP") return ratesData?.syria.market?.mid ?? null;
+    const value = ratesData?.rates?.[code];
+    return typeof value === "number" && value > 0 ? value : null;
+  };
+  const rateInDisplayCurrency = (code: string): number | null => {
+    const target = unitsPerUsd(code);
+    const base = unitsPerUsd(displayCurrency);
+    return target !== null && base !== null && base > 0 ? target / base : null;
+  };
+  const usdValueOf = (code: string): number | null => {
+    const units = unitsPerUsd(code);
+    return units !== null && units > 0 ? 1 / units : null;
+  };
+  const parsedAmount = Number(converterAmount);
+  const fromUsd = usdValueOf(converterFrom);
+  const toUsd = usdValueOf(converterTo);
+  const convertedAmount = Number.isFinite(parsedAmount) && parsedAmount >= 0 && fromUsd !== null && toUsd !== null
+    ? parsedAmount * fromUsd / toUsd : null;
+
+  useEffect(() => {
     let active = true;
     const loadRates = async () => {
       try {
