@@ -5,9 +5,9 @@ export const revalidate = 900;
 type Language = "ar" | "en";
 type Category = "economic" | "political";
 type Kind = "analysis" | "expert";
-type Article = { title?: unknown; url?: unknown; domain?: unknown; seendate?: unknown; sourcecountry?: unknown };
+type Article = { title?: unknown; url?: unknown; domain?: unknown; seendate?: unknown; sourcecountry?: unknown; socialimage?: unknown };
 type Feed = { category?: Category; kind?: Kind; language: Language; query: string };
-type NewsItem = { title: string; url: string; domain: string; publishedAt: string | null; category: Category; language: Language; sourceCountry: string | null };
+type NewsItem = { title: string; url: string; domain: string; publishedAt: string | null; category: Category; language: Language; sourceCountry: string | null; image?: string | null };
 type InsightItem = { title: string; url: string; domain: string; publishedAt: string | null; kind: Kind; language: Language };
 
 const feeds: Feed[] = [
@@ -48,6 +48,7 @@ async function fetchFeed(feed: Feed): Promise<{ articles: NewsItem[]; insights: 
       publishedAt: seenDate(item.seendate),
       language: feed.language,
       sourceCountry: typeof item.sourcecountry === "string" ? item.sourcecountry : null,
+      image: typeof item.socialimage === "string" && /^https?:\/\//.test(item.socialimage) ? item.socialimage : null,
     }))
     .filter((item) => item.title.length > 0);
   if (feed.kind) return { articles: [], insights: clean.map((item) => ({ ...item, kind: feed.kind as Kind })) };
