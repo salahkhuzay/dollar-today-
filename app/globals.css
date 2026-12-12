@@ -125,3 +125,7 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}
  .metal-card{min-height:175px}
 }
 @media(max-width:380px){.secondary-rates{grid-template-columns:1fr}.rate-card-bottom{font-size:8px}}
+
+
+/* External-source news cards */
+.news-article-link{display:block;height:100%;color:inherit;text-decoration:none}.news-article-link:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:12px}.news-card .news-content h3{transition:color .2s}.news-article-link:hover .news-content h3{color:var(--green)}
