@@ -54,7 +54,6 @@ export default function MarketDashboard(){
  const convert=()=>{const n=Number(amount),a=usdUnit(from),b=usdUnit(to);return Number.isFinite(n)&&n>=0&&a&&b?n*a/b:null;};
  const asset=(symbol:string)=>assets?.assets.find(x=>x.symbol===symbol);
  const rate=(code:string)=>perUsd(code);
- const favoriteItems=[...favorites.filter(x=>x.id!=="BTC"&&x.id!=="ETH"&&x.id!=="XAU"&&x.id!=="XAG"&&x.id!=="BRENT"&&x.id!=="SPX"),...favorites.filter(x=>["XAU","BTC"].includes(x.id)),...favorites.filter(x=>x.id===favorite),...extraFavorites.map(id=>favorites.find(x=>x.id===id)).filter(Boolean)].filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,6);
  const customChoices=favorites.filter(x=>!["SYP","TRY","EUR","XAU","BTC"].includes(x.id));
  const filteredCurrencies=currencies.filter(x=>x[0]!=="USD"&&(x[0].toLowerCase().includes(query.toLowerCase())||x[1].includes(query)));
  const filteredNews=(news?.articles??[]).filter(n=>newsFilter==="الكل"||n.category===newsFilter);
