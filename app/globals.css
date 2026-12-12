@@ -129,3 +129,13 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}
 
 /* External-source news cards */
 .news-article-link{display:block;height:100%;color:inherit;text-decoration:none}.news-article-link:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:12px}.news-card .news-content h3{transition:color .2s}.news-article-link:hover .news-content h3{color:var(--green)}
+
+
+/* Currency preference and converter controls */
+.rates-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.currency-select-label{display:flex;align-items:center;gap:8px;color:#91a2b7;font-size:10px}
+.currency-select-label select,.converter-field select,.converter-field input{min-width:0;border:1px solid var(--line);border-radius:8px;background:#101b2a;color:#e5edf6;padding:9px 10px;font:inherit;outline:none}
+.currency-select-label select{max-width:210px}
+.converter-field input{display:block;width:100%;margin:7px 0;color:#e3edf6;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.converter-field select{display:block;width:100%;margin-top:8px;font-size:10px}
+@media(max-width:700px){.panel-toolbar{align-items:stretch;flex-direction:column}.rates-controls{align-items:stretch;flex-direction:column}.currency-select-label{align-items:flex-start;flex-direction:column}.currency-select-label select{width:100%;max-width:none}.converter-fields{grid-template-columns:1fr}.converter-swap{justify-self:center;transform:rotate(90deg)}.converter-foot{grid-column:1;margin-top:0}}
