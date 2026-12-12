@@ -1,94 +1,219 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowLeftRight, BarChart3, Bitcoin, ChevronDown, Clock3, Coins, Gem, Globe2, HelpCircle, Languages, Landmark, Menu, Moon, Newspaper, Plus, Search, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Sun, TrendingUp, Wallet, X, Zap } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Bitcoin,
+  ChevronDown,
+  Clock3,
+  Coins,
+  Globe2,
+  Landmark,
+  Languages,
+  Menu,
+  Moon,
+  Newspaper,
+  Plus,
+  Search,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Sun,
+  TrendingUp,
+  Wallet,
+  X,
+} from "lucide-react";
 
-type Rates = { rates: Record<string,number>; syria:{market:{buy:number;sell:number;mid:number;timestamp:string|null;source:string;unit:"SYP_NEW"|"SYP_OLD"}|null;official:{buy:number;sell:number;mid:number;timestamp:string|null;source:string}|null};meta:{globalSource:string|null;globalRateDate:string|null;globalAvailable:boolean} };
-type Asset = {symbol:string;name:string;price:number|null;change:number|null;currency:string;source:string;updatedAt:string|null};
-type AssetsPayload = {assets:Asset[];source:string;updatedAt:string|null};
-type NewsItem = {title:string;url:string;domain:string;publishedAt:string|null;category:string;sourceCountry:string|null};
-type NewsPayload = {articles:NewsItem[];source:string;updatedAt:string;unavailable?:boolean};
-
-const currencies = [["USD","الدولار الأمريكي","🇺🇸"],["SYP","الليرة السورية","SY_NEW"],["TRY","الليرة التركية","🇹🇷"],["EUR","اليورو","🇪🇺"],["SAR","الريال السعودي","🇸🇦"],["AED","الدرهم الإماراتي","🇦🇪"],["GBP","الجنيه الإسترليني","🇬🇧"],["EGP","الجنيه المصري","🇪🇬"],["KWD","الدينار الكويتي","🇰🇼"],["QAR","الريال القطري","🇶🇦"],["JOD","الدينار الأردني","🇯🇴"]] as const;
-const menu = [
- {id:"favorites",label:"المفضلة",en:"Favorites",tone:"mint",icon:Wallet},
- {id:"currencies",label:"العملات",en:"Currencies",tone:"blue",icon:Globe2},
- {id:"commodities",label:"السلع",en:"Commodities",tone:"gold",icon:Coins},
- {id:"crypto",label:"العملات الرقمية",en:"Crypto",tone:"violet",icon:Bitcoin},
- {id:"markets",label:"الأسواق المالية",en:"Markets",tone:"cyan",icon:Landmark},
- {id:"news",label:"الأخبار",en:"News",tone:"rose",icon:Newspaper},
- {id:"converter",label:"محول العملات",en:"Currency converter",tone:"orange",icon:ArrowLeftRight},
- {id:"ai-analysis",label:"تحليل السوق بالذكاء الاصطناعي",en:"AI market analysis",tone:"purple",icon:Sparkles}
-];
-const favorites = [
- {id:"SYP",label:"الدولار مقابل الليرة السورية",kind:"currency"},
- {id:"TRY",label:"الدولار مقابل الليرة التركية",kind:"currency"},
- {id:"EUR",label:"الدولار مقابل اليورو",kind:"currency"},
- {id:"XAU",label:"أونصة الذهب",kind:"asset"},
- {id:"BTC",label:"البيتكوين",kind:"asset"},
- {id:"ETH",label:"إيثيريوم",kind:"asset"},
- {id:"XAG",label:"أونصة الفضة",kind:"asset"},
- {id:"BRENT",label:"خام برنت",kind:"asset"},
- {id:"SPX",label:"مؤشر S&P 500",kind:"asset"}
-];
-const SyrianFlag=()=> <span className="syrian-new-flag" role="img" aria-label="علم سوريا الجديد"><i>★ ★ ★</i></span>;
-const fmt=(n:number|null|undefined,d=2)=>typeof n==="number"&&Number.isFinite(n)?new Intl.NumberFormat("en-US",{maximumFractionDigits:d}).format(n):"—";
-const labels:Record<string,Record<string,string>>={
- ar:{home:"منصة الأسواق بين يديك",favorites:"المفضلة",currencies:"العملات",commodities:"السلع",crypto:"العملات الرقمية",markets:"الأسواق المالية",news:"الأخبار",converter:"محول العملات",ai:"تحليل السوق بالذكاء الاصطناعي",settings:"الإعدادات",language:"اللغة",theme:"الخلفية",dark:"داكنة",light:"فاتحة",customize:"تخصيص القوائم",privacy:"سياسة الخصوصية",help:"مركز المساعدة",invite:"دعوة الأصدقاء",favoriteHint:"اختر العنصر السادس أو أضف عنصراً آخر من قائمة المفضلة.",source:"المصدر",updated:"آخر تحديث"},
- en:{home:"Markets at a glance",favorites:"Favorites",currencies:"Currencies",commodities:"Commodities & energy",crypto:"Cryptocurrencies",markets:"Financial markets",news:"News",converter:"Currency converter",ai:"AI market analysis",settings:"Settings",language:"Language",theme:"Appearance",dark:"Dark",light:"Light",customize:"Customize sections",privacy:"Privacy policy",help:"Help center",invite:"Invite friends",favoriteHint:"Choose a sixth favorite or add another item.",source:"Source",updated:"Last updated"},
- tr:{home:"Piyasalar bir bakışta",favorites:"Favoriler",currencies:"Dövizler",commodities:"Emtialar ve enerji",crypto:"Kripto paralar",markets:"Finans piyasaları",news:"Haberler",converter:"Döviz çevirici",ai:"Yapay zekâ piyasa analizi",settings:"Ayarlar",language:"Dil",theme:"Görünüm",dark:"Koyu",light:"Açık",customize:"Bölümleri düzenle",privacy:"Gizlilik politikası",help:"Yardım merkezi",invite:"Arkadaşlarını davet et",favoriteHint:"Altıncı favoriyi seçin.",source:"Kaynak",updated:"Son güncelleme"},
- fr:{home:"Les marchés en un coup d’œil",favorites:"Favoris",currencies:"Devises",commodities:"Matières premières et énergie",crypto:"Cryptomonnaies",markets:"Marchés financiers",news:"Actualités",converter:"Convertisseur",ai:"Analyse du marché par IA",settings:"Paramètres",language:"Langue",theme:"Apparence",dark:"Sombre",light:"Clair",customize:"Personnaliser les rubriques",privacy:"Confidentialité",help:"Centre d’aide",invite:"Inviter des amis",favoriteHint:"Choisissez un sixième favori.",source:"Source",updated:"Dernière mise à jour"}
+type Rates = {
+  rates: Record<string, number>;
+  syria: {
+    market: { buy: number; sell: number; mid: number; timestamp: string | null; source: string; unit: "SYP_NEW" | "SYP_OLD" } | null;
+    official: { buy: number; sell: number; mid: number; timestamp: string | null; source: string } | null;
+  };
+  meta: { globalSource: string | null; globalRateDate: string | null; globalAvailable: boolean };
 };
+type Asset = { symbol: string; name: string; price: number | null; change: number | null; currency: string; source: string; updatedAt: string | null };
+type AssetsPayload = { assets: Asset[]; source: string; updatedAt: string | null };
+type NewsItem = { title: string; url: string; domain: string; publishedAt: string | null; category: "economic" | "political"; language: "ar" | "en"; sourceCountry: string | null };
+type InsightItem = { title: string; url: string; domain: string; publishedAt: string | null; kind: "analysis" | "expert"; language: "ar" | "en"; summary?: string };
+type NewsPayload = { articles: NewsItem[]; insights: InsightItem[]; source: string; updatedAt: string; unavailable?: boolean };
 
-export default function MarketDashboard(){
- const [rates,setRates]=useState<Rates|null>(null),[assets,setAssets]=useState<AssetsPayload|null>(null),[news,setNews]=useState<NewsPayload|null>(null);
- const [drawer,setDrawer]=useState(false),[settings,setSettings]=useState(true),[theme,setTheme]=useState("dark"),[lang,setLang]=useState("ar");
- const [activeSection,setActiveSection]=useState<string|null>(null);
- const [visible,setVisible]=useState<string[]>(menu.map(x=>x.id)),[favorite,setFavorite]=useState("BTC"),[favoritePicker,setFavoritePicker]=useState(false),[extraFavorites,setExtraFavorites]=useState<string[]>([]);
- const [from,setFrom]=useState("USD"),[to,setTo]=useState("TRY"),[amount,setAmount]=useState("1"),[query,setQuery]=useState(""),[newsFilter,setNewsFilter]=useState("الكل");
- const [busy,setBusy]=useState(true);
- const t=labels[lang]??labels.ar; const dir=lang==="ar"?"rtl":"ltr";
- useEffect(()=>{try{const x=localStorage.getItem("dt-prefs");if(x){const p=JSON.parse(x);if(p.theme)setTheme(p.theme);if(p.lang)setLang(p.lang);if(p.favorite)setFavorite(p.favorite);if(Array.isArray(p.visible))setVisible(p.visible);if(Array.isArray(p.extra))setExtraFavorites(p.extra);}}catch{}},[]);
- useEffect(()=>{try{localStorage.setItem("dt-prefs",JSON.stringify({theme,lang,favorite,visible,extra:extraFavorites}));}catch{}},[theme,lang,favorite,visible,extraFavorites]);
- useEffect(()=>{let ok=true;const load=async()=>{try{const [r,a,n]=await Promise.all([fetch("/api/rates",{cache:"no-store"}),fetch("/api/assets",{cache:"no-store"}),fetch("/api/news",{cache:"no-store"})]);if(!r.ok||!a.ok||!n.ok)throw new Error("Market data request failed");const [rd,ad,nd]=await Promise.all([r.json(),a.json(),n.json()]);if(ok){setRates(rd);setAssets(ad);setNews(nd);}}catch(e){console.error(e);}finally{if(ok)setBusy(false);}};void load();const id=window.setInterval(load,120000);return()=>{ok=false;window.clearInterval(id);};},[]);
- const perUsd=(code:string):number|null=>code==="USD"?1:code==="SYP"?rates?.syria.market?.mid??null:rates?.rates?.[code]??null;
- const usdUnit=(code:string)=>{const v=perUsd(code);return v&&v>0?1/v:null;};
- const convert=()=>{const n=Number(amount),a=usdUnit(from),b=usdUnit(to);return Number.isFinite(n)&&n>=0&&a&&b?n*a/b:null;};
- const asset=(symbol:string)=>assets?.assets.find(x=>x.symbol===symbol);
- const rate=(code:string)=>perUsd(code);
- const customChoices=favorites.filter(x=>!["SYP","TRY","EUR","XAU","BTC"].includes(x.id));
- const filteredCurrencies=currencies.filter(x=>x[0]!=="USD"&&(x[0].toLowerCase().includes(query.toLowerCase())||x[1].includes(query)));
- const filteredNews=(news?.articles??[]).filter(n=>newsFilter==="الكل"||n.category===newsFilter);
- const priceFor=(id:string)=>id==="SYP"?rate("SYP"):id==="TRY"?rate("TRY"):id==="EUR"?rate("EUR")?1/(rate("EUR") as number):null:asset(id)?.price??null;
- const unitFor=(id:string)=>id==="SYP"?"ليرة سورية":id==="TRY"?"ليرة تركية":id==="EUR"?"يورو":id==="XAU"?"USD / oz":id==="BTC"?"USD / BTC":id==="XAG"?"USD / oz":id==="BRENT"?"USD / barrel":id==="SPX"?"points":"USD";
- const nameFor=(id:string)=>favorites.find(x=>x.id===id)?.label??id;
- const card=(id:string,index:number)=>{const color=["mint","blue","euro","gold","violet","custom"][index];return <article key={id} className={"favorite-card tone-"+color}><span className="favorite-card-icon">{id==="SYP"?<SyrianFlag/>:id==="TRY"?"🇹🇷":id==="EUR"?"🇪🇺":id==="BTC"?<Bitcoin/>:id==="XAU"||id==="XAG"?<Coins/>:<Sparkles/>}</span><span className="favorite-card-title">{nameFor(id)}</span><strong className="favorite-card-value" dir="ltr">{fmt(priceFor(id),id==="EUR"?5:2)}</strong><span className="favorite-card-subtitle">{id==="SYP"?"1 USD · السوق الموازي":id==="TRY"?"1 USD = TRY":id==="EUR"?"1 USD = EUR":unitFor(id)}</span><span className="favorite-card-note">{id==="SYP"?(rates?.syria.market?.unit==="SYP_NEW"?"الليرة السورية الجديدة":"الليرة السورية · تحقق من وحدة المصدر"):asset(id)?.source??rates?.meta.globalSource??"بانتظار البيانات"}</span></article>;};
- const nav=(item:typeof menu[number])=>{const I=item.icon;return <a key={item.id} className={"side-nav-link tone-"+item.tone} href={"#"+item.id}><I size={18}/><span>{lang==="ar"?item.label:item.en}</span><ChevronDown size={14}/></a>;};
- return <main className={"site-shell market-redesign "+(theme==="light"?"theme-light":"")} dir={dir} lang={lang}>
-  <div className="topline"><div className="container topline-inner"><div className="topline-left"><span className="live-dot"/> الدولار اليوم <span className="topline-sep">/</span> {t.home}</div><div className="topline-right"><Clock3 size={13}/> {rates?.meta.globalRateDate?"تاريخ أسعار الصرف المرجعية: "+rates.meta.globalRateDate:busy?"جارٍ تحديث البيانات":"تُحدّث البيانات دورياً"}</div></div></div>
-  <div className="ticker-shell ticker-currency"><div className="ticker-label">عملات</div><div className="ticker-window"><div className="ticker-track">{[0,1].map(copy=><div className="ticker-group" key={copy}>{currencies.slice(1,9).map(c=><div className="ticker-item" key={c[0]+copy}><span>{c[0]==="SYP"?<SyrianFlag/>:c[2]}</span><b>{c[0]}</b><span className="ticker-price">{fmt(perUsd(c[0]))}</span></div>)}</div>)}</div></div></div>
-  <div className="ticker-shell ticker-assets"><div className="ticker-label">أسواق</div><div className="ticker-window"><div className="ticker-track">{[0,1].map(copy=><div className="ticker-group" key={copy}>{(assets?.assets??[]).slice(0,8).map(x=><div className="ticker-item" key={x.symbol+copy}><span>{x.name}</span><b className="ticker-price">{fmt(x.price)}</b></div>)}</div>)}</div></div><span className="ticker-unavailable">{assets?.source??"مصادر الأسعار"}</span></div>
-  <header className="main-header"><div className="container header-inner"><button className="dashboard-button" onClick={()=>setDrawer(true)} aria-label="لوحة التحكم"><Menu size={23}/></button><a href="#favorites" className="brand"><span className="brand-mark"><TrendingUp size={24}/></span><span><strong>الدولار <em>اليوم</em></strong><small>DOLLAR TODAY · MARKETS</small></span></a><div className="header-actions"><label className="header-currency">عملة العرض <select aria-label="عملة العرض" value="USD" disabled><option>USD</option></select></label><span className="market-chip"><i className="status-pulse"/> متابعة الأسواق</span></div></div></header>
-  <div className="container dashboard-layout"><nav className="top-section-menu" aria-label="أقسام المنصة">{menu.filter(x=>visible.includes(x.id)).map(item=>{const I=item.icon;return <button key={item.id} type="button" className={"top-section-menu-item tone-"+item.tone} onClick={()=>item.id==="favorites"?setActiveSection(null):setActiveSection(item.id)}><I size={17}/><span>{lang==="ar"?item.label:item.en}</span><ChevronDown size={14}/></button>;})}</nav>
-   <div className="dashboard-content">
-    <section id="favorites" className="section-block favorites-section"><div className="section-heading"><div><div className="section-kicker">YOUR MARKET WATCHLIST</div><h1>{t.favorites} <span>وملخص السوق</span></h1><p>ستة مربعات كبيرة؛ خمسة أساسية ومربع قابل للتخصيص.</p></div><button className="outline-action" onClick={()=>setFavoritePicker(!favoritePicker)}><Plus size={16}/> تخصيص المفضلة</button></div>
-     {favoritePicker&&<div className="favorite-picker"><label>{t.favoriteHint}</label><select value={favorite} onChange={e=>setFavorite(e.target.value)}>{customChoices.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select><button onClick={()=>setFavoritePicker(false)}>حفظ</button></div>}
-     <div className="favorites-grid">{["SYP","TRY","EUR","XAU","BTC",favorite].filter((x,i,a)=>a.indexOf(x)===i).slice(0,6).map(card)}</div>
-     <div className="favorite-foot"><Clock3 size={14}/> {t.updated}: {rates?.meta.globalRateDate??"تاريخ المصدر غير متاح"} · الذهب وبقية السلع والأصول الرقمية بالدولار.</div>
-    </section>
-     <div className={"section-frame-backdrop "+(activeSection?"":"is-hidden")} onClick={()=>setActiveSection(null)}><div className="section-frame" onClick={e=>e.stopPropagation()}><div className="section-frame-head"><strong>{activeSection?sectionTitle(activeSection):""}</strong><button type="button" onClick={()=>setActiveSection(null)} aria-label="إغلاق"><X size={20}/></button></div><div className="section-frame-body">
-    <section id="currencies" className={"section-block market-section tone-section-blue "+(activeSection==="currencies"?"active-section":"")}><details className="section-dropdown"><summary><span className="section-summary-icon"><Globe2/></span><span><b>{t.currencies}</b><small>أسعار الصرف العالمية والسعرين الرسمي والموازي في سورية</small></span><ChevronDown/></summary><div className="dropdown-content"><div className="panel-toolbar"><div className="panel-title"><BarChart3 size={18}/> أسعار العملات مقابل الدولار الأمريكي</div><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن عملة أو رمز..."/></label></div><div className="currency-head"><span>العملة</span><span>سعر 1 USD</span><span>المصدر</span></div><div className="currency-row"><div className="currency-name"><SyrianFlag/><span><b>الليرة السورية · الموازي</b><small>SYP</small></span></div><b className="price-value">{fmt(rate("SYP"))}</b><small>{rates?.syria.market?.source??"غير متاح"}</small></div><div className="currency-row"><div className="currency-name"><SyrianFlag/><span><b>الليرة السورية · الرسمي</b><small>SYP official</small></span></div><b className="price-value">{fmt(rates?.syria.official?.mid)}</b><small>{rates?.syria.official?.source??"غير متاح"}</small></div>{filteredCurrencies.filter(x=>x[0]!=="SYP").map(c=><div className="currency-row" key={c[0]}><div className="currency-name"><span className="currency-flag">{c[2]}</span><span><b>{c[1]}</b><small>{c[0]}</small></span></div><b className="price-value">{fmt(perUsd(c[0]))}</b><small>{rates?.meta.globalSource??"غير متاح"}</small></div>)}<p className="panel-note">الدولار هو العملة الأساسية؛ أسعار العملات مرجعية يومية باستثناء سعر سورية الموازي الذي يتحدث بوتيرة أعلى. تأكد من وحدة الليرة (قديمة/جديدة).</p></div></details></section>
-    <section id="commodities" className={"section-block market-section tone-section-gold "+(activeSection==="commodities"?"active-section":"")}><details className="section-dropdown"><summary><span className="section-summary-icon"><Coins/></span><span><b>{t.commodities}</b><small>الذهب والفضة والبلاتين والبلاديوم والنفط والغاز</small></span><ChevronDown/></summary><div className="dropdown-content asset-grid">{["XAU","XAG","PL","PA","BRENT","WTI","NG"].map((id)=>{const a=asset(id);const nm=({XAU:"الذهب · أونصة",XAG:"الفضة · أونصة",PL:"البلاتين",PA:"البلاديوم",BRENT:"خام برنت",WTI:"خام غرب تكساس",NG:"الغاز الطبيعي"} as Record<string,string>)[id];return <article className="asset-tile" key={id}><Coins/><h3>{nm}</h3><b>{fmt(a?.price)}</b><small>{a?.currency??"USD"} · {a?.source??"مصدر غير متاح"}</small></article>;})}</div><p className="data-disclaimer">الأسعار المعروضة أسعار مرجعية من مزود البيانات؛ قد تتأخر ولا تمثل بالضرورة سعر التنفيذ لدى وسيطك.</p></details></section>
-    <section id="crypto" className={"section-block market-section tone-section-violet "+(activeSection==="crypto"?"active-section":"")}><details className="section-dropdown"><summary><span className="section-summary-icon"><Bitcoin/></span><span><b>{t.crypto}</b><small>بيتكوين وإيثيريوم وأصول رقمية رئيسية</small></span><ChevronDown/></summary><div className="dropdown-content asset-grid">{["BTC","ETH","SOL","BNB","XRP"].map(id=>{const a=asset(id);return <article className="asset-tile" key={id}><Bitcoin/><h3>{a?.name??id}</h3><b>{fmt(a?.price)}</b><small>USD · {a?.change===null||a?.change===undefined?"—":(a.change>0?"+":"")+fmt(a.change,2)+"%"} خلال 24 ساعة</small></article>;})}</div></details></section>
-    <section id="markets" className={"section-block market-section tone-section-cyan "+(activeSection==="markets"?"active-section":"")}><details className="section-dropdown"><summary><span className="section-summary-icon"><Landmark/></span><span><b>{t.markets}</b><small>المؤشرات والأسواق المالية العالمية</small></span><ChevronDown/></summary><div className="dropdown-content asset-grid">{["SPX","NDX","DJI","DAX","FTSE","N225"].map(id=>{const a=asset(id);return <article className="asset-tile" key={id}><Landmark/><h3>{a?.name??id}</h3><b>{fmt(a?.price)}</b><small>{a?.change===null||a?.change===undefined?"—":fmt(a.change,2)+"%"} · {a?.source??"بيانات غير متاحة"}</small></article>;})}</div></details></section>
-    <section id="news" className={"section-block market-section tone-section-rose "+(activeSection==="news"?"active-section":"")}><details className="section-dropdown"><summary><span className="section-summary-icon"><Newspaper/></span><span><b>{t.news}</b><small>اقتصاد عالمي وإقليمي، وسياسة عالمية وإقليمية</small></span><ChevronDown/></summary><div className="dropdown-content"><div className="news-tabs">{["الكل","اقتصاد عالمي","اقتصاد إقليمي","سياسة عالمية","سياسة إقليمية"].map(x=><button key={x} className={newsFilter===x?"selected":""} onClick={()=>setNewsFilter(x)}>{x}</button>)}</div>{filteredNews.length===0&&<p className="data-disclaimer">لا توجد أخبار مطابقة حالياً. لا نعرض عناوين تجريبية.</p>}<div className="news-grid">{filteredNews.map((n,i)=><a className="news-card news-article-link" key={n.url} href={n.url} target="_blank" rel="noopener noreferrer"><div className="news-art"><span className="news-number">{String(i+1).padStart(2,"0")}</span><span className="news-symbol"><Globe2/></span><span className="news-category">{n.category}</span></div><div className="news-content"><h3>{n.title}</h3><div className="news-meta"><span>{n.publishedAt?new Date(n.publishedAt).toLocaleString(lang):"وقت النشر غير متاح"}</span><span>{n.domain}</span></div></div></a>)}</div><p className="data-disclaimer">تُفتح الأخبار في مصادرها الأصلية؛ العناوين ليست تحليلاً تحريرياً من المنصة.</p></div></details></section>
-    <section id="converter" className={"section-block market-section tone-section-orange "+(activeSection==="converter"?"active-section":"")}><details className="section-dropdown"><summary><span className="section-summary-icon"><ArrowLeftRight/></span><span><b>{t.converter}</b><small>تحويل مباشر بين العملات على أساس الدولار</small></span><ChevronDown/></summary><div className="dropdown-content converter-panel"><div className="converter-field"><label>المبلغ</label><input type="number" min="0" value={amount} onChange={e=>setAmount(e.target.value)}/><select value={from} onChange={e=>setFrom(e.target.value)}>{currencies.map(c=><option key={c[0]} value={c[0]}>{c[0]} — {c[1]}</option>)}</select></div><ArrowLeftRight className="converter-swap"/><div className="converter-field"><label>الناتج</label><strong dir="ltr">{fmt(convert(),6)}</strong><select value={to} onChange={e=>setTo(e.target.value)}>{currencies.map(c=><option key={c[0]} value={c[0]}>{c[0]} — {c[1]}</option>)}</select></div><p className="converter-foot">{convert()===null?"سعر التحويل غير متاح حالياً.":`1 ${from} = ${fmt((usdUnit(from)??0)/(usdUnit(to)??1),6)} ${to}`} · العملة الأساسية USD.</p></div></details></section>
-    <section id="ai-analysis" className={"section-block market-section tone-section-purple "+(activeSection==="ai-analysis"?"active-section":"")}><details className="section-dropdown"><summary><span className="section-summary-icon"><Sparkles/></span><span><b>{t.ai}</b><small>تلخيص حركة الأسواق وربطها بالأخبار والبيانات</small></span><ChevronDown/></summary><div className="dropdown-content ai-panel"><Sparkles size={28}/><h3>مساعد تحليل الأسواق</h3><p>سيعرض هذا القسم قراءة مبنية على الأسعار والأخبار المتاحة، مع الفصل بين البيانات المؤكدة والسيناريوهات المحتملة. لا توجد خدمة تحليل مولّدة مفعّلة في هذه النسخة، لذلك لن ننشئ تحليلات أو توصيات وهمية.</p><span className="data-state">واجهة التحليل جاهزة · ربط محرك الذكاء الاصطناعي لاحقاً</span></div></details></section>
-     </div></div></div>
+type Lang = "ar" | "en";
+
+const currencies = [
+  ["USD", "الدولار الأمريكي", "US Dollar", "🇺🇸"], ["SYP", "الليرة السورية", "Syrian Pound", "SY_NEW"],
+  ["TRY", "الليرة التركية", "Turkish Lira", "🇹🇷"], ["EUR", "اليورو", "Euro", "🇪🇺"],
+  ["SAR", "الريال السعودي", "Saudi Riyal", "🇸🇦"], ["AED", "الدرهم الإماراتي", "UAE Dirham", "🇦🇪"],
+  ["GBP", "الجنيه الإسترليني", "British Pound", "🇬🇧"], ["EGP", "الجنيه المصري", "Egyptian Pound", "🇪🇬"],
+  ["KWD", "الدينار الكويتي", "Kuwaiti Dinar", "🇰🇼"], ["QAR", "الريال القطري", "Qatari Riyal", "🇶🇦"],
+  ["JOD", "الدينار الأردني", "Jordanian Dinar", "🇯🇴"],
+] as const;
+
+const menu = [
+  { id: "currencies", ar: "العملات", en: "Currencies", tone: "blue", icon: Globe2 },
+  { id: "commodities", ar: "السلع والطاقة", en: "Commodities & energy", tone: "gold", icon: Coins },
+  { id: "crypto", ar: "العملات الرقمية", en: "Crypto", tone: "violet", icon: Bitcoin },
+  { id: "markets", ar: "الأسواق العالمية", en: "Global markets", tone: "cyan", icon: Landmark },
+  { id: "news", ar: "الأخبار", en: "News", tone: "rose", icon: Newspaper },
+  { id: "converter", ar: "محول العملات", en: "Currency converter", tone: "orange", icon: ArrowLeftRight },
+];
+
+const fmt = (n: number | null | undefined, digits = 2) => typeof n === "number" && Number.isFinite(n)
+  ? new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n)
+  : "—";
+
+const copy = {
+  ar: {
+    home: "أسعار وتحليلات الأسواق بين يديك", favorites: "ملخص السوق", customize: "تخصيص المفضلة", updated: "آخر تحديث",
+    economic: "أخبار اقتصادية", political: "أخبار سياسية", analysis: "تحليلات عالمية", experts: "قراءات خبراء",
+    noNews: "لا توجد مواد مطابقة حالياً. لا نعرض عناوين تجريبية.", noInsights: "لا توجد قراءات موثقة متاحة حالياً.",
+    source: "المصدر", unavailable: "غير متاح حالياً", loading: "جارٍ تحديث البيانات", currencies: "العملات",
+    commodities: "السلع والطاقة", crypto: "العملات الرقمية", markets: "الأسواق العالمية", news: "الأخبار",
+    converter: "محول العملات", settings: "الإعدادات", language: "اللغة", theme: "المظهر", dark: "داكن", light: "فاتح",
+    privacy: "الخصوصية", help: "المساعدة", invite: "مشاركة الموقع", dataNote: "البيانات مرجعية وقد تتأخر؛ لا تمثل توصية مالية.",
+  },
+  en: {
+    home: "Markets, prices and insight at a glance", favorites: "Market overview", customize: "Customize watchlist", updated: "Last updated",
+    economic: "Economic news", political: "Political news", analysis: "Global analysis", experts: "Expert reads",
+    noNews: "No matching articles are available. We do not show placeholder headlines.", noInsights: "No sourced insight is available right now.",
+    source: "Source", unavailable: "Currently unavailable", loading: "Updating market data", currencies: "Currencies",
+    commodities: "Commodities & energy", crypto: "Crypto", markets: "Global markets", news: "News",
+    converter: "Currency converter", settings: "Settings", language: "Language", theme: "Appearance", dark: "Dark", light: "Light",
+    privacy: "Privacy", help: "Help", invite: "Share site", dataNote: "Reference data may be delayed; not financial advice.",
+  },
+} as const;
+
+function SyrianFlag() {
+  return <span className="syrian-new-flag" role="img" aria-label="علم سوريا"><i>★ ★ ★</i></span>;
+}
+
+export default function MarketDashboard() {
+  const [rates, setRates] = useState<Rates | null>(null);
+  const [assets, setAssets] = useState<AssetsPayload | null>(null);
+  const [news, setNews] = useState<NewsPayload | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const [settings, setSettings] = useState(true);
+  const [theme, setTheme] = useState("dark");
+  const [lang, setLang] = useState<Lang>("ar");
+  const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [visible, setVisible] = useState<string[]>(menu.map((x) => x.id));
+  const [favorite, setFavorite] = useState("BTC");
+  const [favoritePicker, setFavoritePicker] = useState(false);
+  const [from, setFrom] = useState("USD");
+  const [to, setTo] = useState("TRY");
+  const [amount, setAmount] = useState("1");
+  const [query, setQuery] = useState("");
+  const [newsFilter, setNewsFilter] = useState<"economic" | "political">("economic");
+  const [busy, setBusy] = useState(true);
+  const t = copy[lang];
+  const dir = lang === "ar" ? "rtl" : "ltr";
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("dt-prefs");
+      if (saved) {
+        const p = JSON.parse(saved) as { theme?: string; lang?: Lang; favorite?: string; visible?: string[] };
+        if (p.theme) setTheme(p.theme);
+        if (p.lang === "ar" || p.lang === "en") setLang(p.lang);
+        if (p.favorite) setFavorite(p.favorite);
+        if (Array.isArray(p.visible)) setVisible(p.visible);
+      }
+    } catch { /* Ignore malformed local preferences. */ }
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem("dt-prefs", JSON.stringify({ theme, lang, favorite, visible })); } catch { /* Storage is optional. */ }
+  }, [theme, lang, favorite, visible]);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const [r, a, n] = await Promise.all([
+          fetch("/api/rates", { cache: "no-store" }),
+          fetch("/api/assets", { cache: "no-store" }),
+          fetch("/api/news", { cache: "no-store" }),
+        ]);
+        if (!r.ok || !a.ok || !n.ok) throw new Error("Market data request failed");
+        const [rd, ad, nd] = await Promise.all([r.json(), a.json(), n.json()]);
+        if (mounted) { setRates(rd); setAssets(ad); setNews(nd); }
+      } catch (error) { console.error(error); }
+      finally { if (mounted) setBusy(false); }
+    };
+    void load();
+    const id = window.setInterval(load, 120000);
+    return () => { mounted = false; window.clearInterval(id); };
+  }, []);
+
+  const perUsd = (code: string): number | null => code === "USD" ? 1 : code === "SYP" ? rates?.syria.market?.mid ?? null : rates?.rates?.[code] ?? null;
+  const usdUnit = (code: string) => { const value = perUsd(code); return value && value > 0 ? 1 / value : null; };
+  const convert = () => { const n = Number(amount), a = usdUnit(from), b = usdUnit(to); return Number.isFinite(n) && n >= 0 && a && b ? n * a / b : null; };
+  const asset = (symbol: string) => assets?.assets.find((x) => x.symbol === symbol);
+  const filteredCurrencies = currencies.filter((x) => x[0] !== "USD" && (x[0].toLowerCase().includes(query.toLowerCase()) || x[1].includes(query) || x[2].toLowerCase().includes(query.toLowerCase())));
+  const filteredNews = (news?.articles ?? []).filter((n) => n.category === newsFilter && n.language === lang);
+  const sectionTitle = (id: string) => { const item = menu.find((x) => x.id === id); return item ? (lang === "ar" ? item.ar : item.en) : ""; };
+  const favoriteOptions = ["XAG", "BRENT", "SPX", "ETH", "SOL"];
+  const priceFor = (id: string) => id === "SYP" ? perUsd("SYP") : id === "TRY" ? perUsd("TRY") : id === "EUR" ? (perUsd("EUR") ? 1 / (perUsd("EUR") as number) : null) : asset(id)?.price ?? null;
+  const nameFor = (id: string) => ({ SYP: lang === "ar" ? "الدولار مقابل الليرة السورية" : "USD / Syrian pound", TRY: lang === "ar" ? "الدولار مقابل الليرة التركية" : "USD / Turkish lira", EUR: "USD / EUR", XAU: lang === "ar" ? "أونصة الذهب" : "Gold ounce", BTC: "Bitcoin", XAG: lang === "ar" ? "أونصة الفضة" : "Silver ounce", BRENT: "Brent crude", SPX: "S&P 500", ETH: "Ethereum", SOL: "Solana" }[id] ?? id);
+
+  const card = (id: string, index: number) => {
+    const colors = ["mint", "blue", "euro", "gold", "violet", "custom"];
+    return <article key={id} className={`favorite-card tone-${colors[index] ?? "custom"}`}>
+      <span className="favorite-card-icon">{id === "SYP" ? <SyrianFlag /> : id === "TRY" ? "🇹🇷" : id === "EUR" ? "🇪🇺" : id === "BTC" || id === "ETH" ? <Bitcoin /> : <Coins />}</span>
+      <span className="favorite-card-title">{nameFor(id)}</span>
+      <strong className="favorite-card-value" dir="ltr">{fmt(priceFor(id), id === "EUR" ? 5 : 2)}</strong>
+      <span className="favorite-card-subtitle">{id === "SYP" ? "1 USD · " + (lang === "ar" ? "السوق الموازية" : "parallel market") : id === "TRY" ? "1 USD = TRY" : id === "EUR" ? "1 USD = EUR" : asset(id)?.currency ?? "USD"}</span>
+      <span className="favorite-card-note">{id === "SYP" ? (rates?.syria.market?.unit === "SYP_NEW" ? (lang === "ar" ? "الليرة السورية الجديدة" : "New Syrian pound") : t.unavailable) : asset(id)?.source ?? rates?.meta.globalSource ?? t.unavailable}</span>
+    </article>;
+  };
+
+  return <main className={`site-shell market-redesign ${theme === "light" ? "theme-light" : ""}`} dir={dir} lang={lang}>
+    <div className="topline"><div className="container topline-inner"><div className="topline-left"><span className="live-dot" /> الدولار اليوم <span className="topline-sep">/</span> {t.home}</div><div className="topline-right"><Clock3 size={13} /> {busy ? t.loading : rates?.meta.globalRateDate ? `${t.updated}: ${rates.meta.globalRateDate}` : t.unavailable}</div></div></div>
+    <div className="ticker-shell ticker-currency"><div className="ticker-label">{t.currencies}</div><div className="ticker-window"><div className="ticker-track">{[0, 1].map((copyIndex) => <div className="ticker-group" key={copyIndex}>{currencies.slice(1, 9).map((c) => <div className="ticker-item" key={c[0] + copyIndex}><span>{c[0] === "SYP" ? <SyrianFlag /> : c[3]}</span><b>{c[0]}</b><span className="ticker-price">{fmt(perUsd(c[0]))}</span></div>)}</div>)}</div></div></div>
+    <div className="ticker-shell ticker-assets"><div className="ticker-label">{lang === "ar" ? "أسواق" : "Markets"}</div><div className="ticker-window"><div className="ticker-track">{[0, 1].map((copyIndex) => <div className="ticker-group" key={copyIndex}>{(assets?.assets ?? []).slice(0, 8).map((x) => <div className="ticker-item" key={x.symbol + copyIndex}><span>{x.name}</span><b className="ticker-price">{fmt(x.price)}</b></div>)}</div>)}</div></div><span className="ticker-unavailable">{assets?.source ?? t.unavailable}</span></div>
+    <header className="main-header"><div className="container header-inner"><button className="dashboard-button" type="button" onClick={() => setDrawer(true)} aria-label={lang === "ar" ? "فتح لوحة التحكم" : "Open control panel"}><Menu size={23} /></button><a href="#favorites" className="brand"><span className="brand-mark"><TrendingUp size={24} /></span><span><strong>الدولار <em>اليوم</em></strong><small>DOLLAR TODAY · MARKETS</small></span></a><div className="header-actions"><label className="header-currency">{lang === "ar" ? "عملة العرض" : "Display currency"}<select aria-label="Display currency" value="USD" disabled><option>USD</option></select></label><span className="market-chip"><i className="status-pulse" /> {lang === "ar" ? "متابعة الأسواق" : "Market watch"}</span></div></div></header>
+
+    <div className="container dashboard-layout"><nav className="top-section-menu" aria-label={lang === "ar" ? "أقسام المنصة" : "Platform sections"}>{visible.map((id) => menu.find((item) => item.id === id)).filter(Boolean).map((item) => { if (!item) return null; const Icon = item.icon; return <button key={item.id} type="button" className={`top-section-menu-item tone-${item.tone}`} onClick={() => setActiveSection(item.id)}><Icon size={17} /><span>{lang === "ar" ? item.ar : item.en}</span><ChevronDown size={14} /></button>; })}</nav>
+      <div className="dashboard-content">
+        <section id="favorites" className="section-block favorites-section"><div className="section-heading"><div><div className="section-kicker">MARKET WATCHLIST</div><h1>{t.favorites} <span>{lang === "ar" ? "والأرقام الأهم" : "at a glance"}</span></h1><p>{lang === "ar" ? "أسعار مختارة مع المصدر ووحدة القياس ووقت التحديث." : "Selected prices with source, unit and update context."}</p></div><button className="outline-action" type="button" onClick={() => setFavoritePicker(!favoritePicker)}><Plus size={16} /> {t.customize}</button></div>
+          {favoritePicker && <div className="favorite-picker"><label htmlFor="favorite-choice">{lang === "ar" ? "اختر البطاقة السادسة" : "Choose the sixth card"}</label><select id="favorite-choice" value={favorite} onChange={(e) => setFavorite(e.target.value)}>{favoriteOptions.map((id) => <option key={id} value={id}>{nameFor(id)}</option>)}</select><button type="button" onClick={() => setFavoritePicker(false)}>{lang === "ar" ? "حفظ" : "Save"}</button></div>}
+          <div className="favorites-grid">{["SYP", "TRY", "EUR", "XAU", "BTC", favorite].filter((x, i, a) => a.indexOf(x) === i).slice(0, 6).map(card)}</div>
+          <div className="favorite-foot"><Clock3 size={14} /> {t.updated}: {rates?.meta.globalRateDate ?? t.unavailable} · {t.dataNote}</div>
+        </section>
+
+        <section className="insights-strip" aria-label={lang === "ar" ? "التحليلات والقراءات" : "Analysis and expert reads"}><div className="insight-intro"><Sparkles size={20} /><div><b>{t.analysis}</b><p>{lang === "ar" ? "سياق عالمي من مواد منشورة ومصادر معلنة، لا تنبؤات مختلقة." : "Sourced global context, not invented forecasts."}</p></div></div><div className="insight-links"><button type="button" onClick={() => setActiveSection("news")}>{t.analysis}</button><button type="button" onClick={() => setActiveSection("news")}>{t.experts}</button></div></section>
+
+        <div className={`section-frame-backdrop ${activeSection ? "" : "is-hidden"}`} role="dialog" aria-modal="true" aria-labelledby="section-frame-title" onClick={() => setActiveSection(null)}><div className="section-frame" onClick={(e) => e.stopPropagation()}><div className="section-frame-head"><strong id="section-frame-title">{activeSection ? sectionTitle(activeSection) : ""}</strong><button type="button" onClick={() => setActiveSection(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"}><X size={20} /></button></div><div className="section-frame-body">
+          {activeSection === "currencies" && <section className="section-block market-section tone-section-blue"><div className="dropdown-content"><div className="panel-toolbar"><div className="panel-title"><Globe2 size={18} /> {t.currencies}</div><label className="search-box"><Search size={16} /><input aria-label={lang === "ar" ? "البحث عن عملة" : "Search currency"} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={lang === "ar" ? "ابحث عن عملة أو رمز..." : "Search currency or code..."} /></label></div><div className="currency-head"><span>{lang === "ar" ? "العملة" : "Currency"}</span><span>{lang === "ar" ? "سعر 1 USD" : "Per 1 USD"}</span><span>{t.source}</span></div><div className="currency-row"><div className="currency-name"><SyrianFlag /><span><b>{lang === "ar" ? "الليرة السورية · الموازي" : "Syrian pound · parallel"}</b><small>SYP</small></span></div><b className="price-value">{fmt(rates?.syria.market?.mid)}</b><small>{rates?.syria.market?.source ?? t.unavailable}</small></div><div className="currency-row"><div className="currency-name"><SyrianFlag /><span><b>{lang === "ar" ? "الليرة السورية · الرسمي" : "Syrian pound · official"}</b><small>SYP official</small></span></div><b className="price-value">{fmt(rates?.syria.official?.mid)}</b><small>{rates?.syria.official?.source ?? t.unavailable}</small></div>{filteredCurrencies.filter((x) => x[0] !== "SYP").map((c) => <div className="currency-row" key={c[0]}><div className="currency-name"><span className="currency-flag">{c[3]}</span><span><b>{lang === "ar" ? c[1] : c[2]}</b><small>{c[0]}</small></span></div><b className="price-value">{fmt(perUsd(c[0]))}</b><small>{rates?.meta.globalSource ?? t.unavailable}</small></div>)}<p className="panel-note">{lang === "ar" ? "الأسعار العالمية مرجعية يومية، وسعر سورية إرشادي وقد يختلف حسب المدينة والجهة. تحقق من وحدة الليرة قبل الاستخدام." : "Global rates are daily references. Syria rates are indicative and can vary by city and source. Check the pound unit before use."}</p></div></section>}
+          {activeSection === "commodities" && <AssetPanel assets={assets} ids={["XAU", "XAG", "PL", "PA", "BRENT", "WTI", "NG"]} title={t.commodities} lang={lang} />}
+          {activeSection === "crypto" && <AssetPanel assets={assets} ids={["BTC", "ETH", "SOL", "BNB", "XRP"]} title={t.crypto} lang={lang} crypto />}
+          {activeSection === "markets" && <AssetPanel assets={assets} ids={["SPX", "NDX", "DJI", "DAX", "FTSE", "N225"]} title={t.markets} lang={lang} />}
+          {activeSection === "news" && <NewsPanel news={news} lang={lang} filter={newsFilter} setFilter={setNewsFilter} />}
+          {activeSection === "converter" && <div className="dropdown-content converter-panel"><div className="converter-field"><label>{lang === "ar" ? "المبلغ" : "Amount"}</label><input type="number" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} /><select value={from} onChange={(e) => setFrom(e.target.value)}>{currencies.map((c) => <option key={c[0]} value={c[0]}>{c[0]} — {lang === "ar" ? c[1] : c[2]}</option>)}</select></div><ArrowLeftRight className="converter-swap" /><div className="converter-field"><label>{lang === "ar" ? "الناتج" : "Result"}</label><strong dir="ltr">{fmt(convert(), 6)}</strong><select value={to} onChange={(e) => setTo(e.target.value)}>{currencies.map((c) => <option key={c[0]} value={c[0]}>{c[0]} — {lang === "ar" ? c[1] : c[2]}</option>)}</select></div><p className="converter-foot">{convert() === null ? t.unavailable : `1 ${from} = ${fmt((usdUnit(from) ?? 0) / (usdUnit(to) ?? 1), 6)} ${to}`} · {t.dataNote}</p></div>}
+        </div></div></div>
+      </div>
     </div>
-   </div>
-   <footer className="site-footer"><div className="container footer-main"><div className="brand footer-brand"><span className="brand-mark"><TrendingUp/></span><span><strong>الدولار <em>اليوم</em></strong><small>DOLLAR TODAY</small></span></div><p>منصة متابعة العملات والسلع والأسواق والأخبار.</p><div className="footer-links"><a href="#favorites">المفضلة</a><a href="#news">الأخبار</a><a href="#converter">محول العملات</a></div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} الدولار اليوم</span><span>البيانات لأغراض المعلومات وليست توصية مالية.</span></div></footer>
-  {drawer&&<div className="drawer-backdrop" onClick={()=>setDrawer(false)}><aside className="control-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><b>☰ {lang==="ar"?"لوحة التحكم":"Dashboard"}</b><button onClick={()=>setDrawer(false)} aria-label="إغلاق"><X/></button></div><div className="drawer-group"><span>التنقل</span>{menu.map(item=>{const I=item.icon;return <a key={item.id} href={"#"+item.id} onClick={()=>setDrawer(false)}><I size={17}/>{lang==="ar"?item.label:item.en}</a>;})}</div><div className="drawer-group"><button onClick={()=>setSettings(!settings)}><Settings size={17}/> {t.settings} <ChevronDown size={15}/></button>{settings&&<div className="drawer-settings"><label><Languages size={16}/> {t.language}<select value={lang} onChange={e=>setLang(e.target.value)}><option value="ar">العربية</option><option value="en">English</option><option value="tr">Türkçe</option><option value="fr">Français</option></select></label><div className="theme-switch"><span>{t.theme}</span><button className={theme==="dark"?"active":""} onClick={()=>setTheme("dark")}><Moon size={15}/> {t.dark}</button><button className={theme==="light"?"active":""} onClick={()=>setTheme("light")}><Sun size={15}/> {t.light}</button></div><div className="menu-customize"><b><SlidersHorizontal size={15}/> {t.customize}</b>{menu.map(item=><label key={item.id}><input type="checkbox" checked={visible.includes(item.id)} onChange={e=>setVisible(old=>e.target.checked?[...old,item.id]:old.filter(x=>x!==item.id))}/>{lang==="ar"?item.label:item.en}</label>)}</div></div>}</div><div className="drawer-group"><span>المساعدة والمعلومات</span><a href="#privacy" onClick={()=>setDrawer(false)}><ShieldCheck size={17}/> {t.privacy}</a><a href="#version" onClick={()=>setDrawer(false)}><Zap size={17}/> نسخة التطبيق · 1.1</a><a href="#help" onClick={()=>setDrawer(false)}><HelpCircle size={17}/> {t.help}</a><button onClick={()=>{if(navigator.share)void navigator.share({title:"الدولار اليوم",url:window.location.href});else void navigator.clipboard?.writeText(window.location.href);}}><Plus size={17}/> {t.invite}</button></div></aside></div>}
-  <div id="privacy" className="sr-only">سياسة الخصوصية: تحفظ تفضيلات الواجهة محلياً على جهازك.</div><div id="version" className="sr-only">نسخة التطبيق 1.1</div><div id="help" className="sr-only">مركز المساعدة: استخدم أقسام المنصة ولوحة التحكم لتخصيص العرض.</div>
- </main>;
+
+    <footer className="site-footer"><div className="container footer-main"><div className="brand footer-brand"><span className="brand-mark"><TrendingUp /></span><span><strong>الدولار <em>اليوم</em></strong><small>DOLLAR TODAY</small></span></div><p>{lang === "ar" ? "أسعار مرجعية وتحليلات عالمية وقراءات موثقة للأسواق." : "Reference prices, global analysis and sourced market reads."}</p><div className="footer-links"><a href="#favorites">{t.favorites}</a><a href="#news">{t.news}</a><a href="#privacy">{t.privacy}</a></div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} الدولار اليوم</span><span>{t.dataNote}</span></div></footer>
+    {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)}><aside className="control-drawer" role="dialog" aria-modal="true" aria-label={t.settings} onClick={(e) => e.stopPropagation()}><div className="drawer-head"><b><Menu size={17} /> {t.settings}</b><button type="button" onClick={() => setDrawer(false)} aria-label={lang === "ar" ? "إغلاق" : "Close"}><X /></button></div><div className="drawer-group"><span>{lang === "ar" ? "التنقل" : "Navigation"}</span>{menu.map((item) => { const Icon = item.icon; return <a key={item.id} href={`#${item.id}`} onClick={() => { setDrawer(false); setActiveSection(item.id); }}><Icon size={17} />{lang === "ar" ? item.ar : item.en}</a>; })}</div><div className="drawer-group"><button type="button" onClick={() => setSettings(!settings)}><Settings size={17} /> {t.settings} <ChevronDown size={15} /></button>{settings && <div className="drawer-settings"><label><Languages size={16} /> {t.language}<select value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="ar">العربية</option><option value="en">English</option></select></label><div className="theme-switch"><span>{t.theme}</span><button type="button" className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")}><Moon size={15} /> {t.dark}</button><button type="button" className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")}><Sun size={15} /> {t.light}</button></div><div className="menu-customize"><b><SlidersHorizontal size={15} /> {lang === "ar" ? "إظهار الأقسام" : "Visible sections"}</b>{menu.map((item) => <label key={item.id}><input type="checkbox" checked={visible.includes(item.id)} onChange={(e) => setVisible((old) => e.target.checked ? [...old, item.id] : old.filter((x) => x !== item.id))} />{lang === "ar" ? item.ar : item.en}</label>)}</div></div>}</div><div className="drawer-group"><span>{lang === "ar" ? "المعلومات" : "Information"}</span><a href="#privacy" onClick={() => setDrawer(false)}><ShieldCheck size={17} /> {t.privacy}</a><a href="#help" onClick={() => setDrawer(false)}><Plus size={17} /> {t.help}</a><button type="button" onClick={() => { if (navigator.share) void navigator.share({ title: "الدولار اليوم", url: window.location.href }); else void navigator.clipboard?.writeText(window.location.href); }}><Plus size={17} /> {t.invite}</button></div></aside></div>}
+    <div id="privacy" className="sr-only">{lang === "ar" ? "نحفظ تفضيلات المظهر واللغة محلياً على جهازك فقط." : "Appearance and language preferences are stored locally on your device."}</div><div id="help" className="sr-only">{lang === "ar" ? "اختر قسماً من القائمة العلوية لفتح التفاصيل." : "Choose a section from the top menu to open its details."}</div>
+  </main>;
+}
+
+function AssetPanel({ assets, ids, title, lang, crypto = false }: { assets: AssetsPayload | null; ids: string[]; title: string; lang: Lang; crypto?: boolean }) {
+  const names: Record<string, string> = { XAU: "الذهب · أونصة", XAG: "الفضة · أونصة", PL: "البلاتين", PA: "البلاديوم", BRENT: "خام برنت", WTI: "خام غرب تكساس", NG: "الغاز الطبيعي", BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana", BNB: "BNB", XRP: "XRP", SPX: "S&P 500", NDX: "Nasdaq 100", DJI: "Dow Jones", DAX: "DAX", FTSE: "FTSE 100", N225: "Nikkei 225" };
+  return <section className="section-block market-section"><div className="dropdown-content asset-panel-heading"><h2>{title}</h2><div className="asset-grid">{ids.map((id) => { const a = assets?.assets.find((x) => x.symbol === id); return <article className="asset-tile" key={id}><Coins /><h3>{names[id] ?? id}</h3><b>{fmt(a?.price)}</b><small>{a?.currency ?? "USD"} · {a?.change == null ? "—" : `${a.change > 0 ? "+" : ""}${fmt(a.change, 2)}%`} {lang === "ar" ? "خلال 24 ساعة" : "24h"} · {a?.source ?? (lang === "ar" ? "مصدر غير متاح" : "Source unavailable")}</small></article>; })}</div><p className="data-disclaimer">{crypto ? (lang === "ar" ? "الأصول الرقمية متقلبة وقد تتأخر الأسعار." : "Digital assets are volatile and quotes may be delayed.") : lang === "ar" ? "أسعار مرجعية قد تتأخر ولا تمثل بالضرورة سعر التنفيذ." : "Reference prices may be delayed and do not represent execution prices."}</p></div></section>;
+}
+
+function NewsPanel({ news, lang, filter, setFilter }: { news: NewsPayload | null; lang: Lang; filter: "economic" | "political"; setFilter: (filter: "economic" | "political") => void }) {
+  const t = copy[lang];
+  const articles = (news?.articles ?? []).filter((item) => item.category === filter && item.language === lang);
+  const insights = (news?.insights ?? []).filter((item) => item.language === lang);
+  return <section className="section-block market-section"><div className="dropdown-content news-panel"><div className="news-tabs" role="tablist" aria-label={lang === "ar" ? "نوع الأخبار" : "News type"}><button type="button" role="tab" aria-selected={filter === "economic"} className={filter === "economic" ? "selected" : ""} onClick={() => setFilter("economic")}>{t.economic}</button><button type="button" role="tab" aria-selected={filter === "political"} className={filter === "political" ? "selected" : ""} onClick={() => setFilter("political")}>{t.political}</button></div>{articles.length === 0 && <p className="data-disclaimer">{t.noNews}</p>}<div className="news-grid">{articles.map((item, index) => <a className="news-card news-article-link" key={item.url} href={item.url} target="_blank" rel="noopener noreferrer"><div className="news-art"><span className="news-number">{String(index + 1).padStart(2, "0")}</span><span className="news-symbol"><Newspaper /></span><span className="news-category">{filter === "economic" ? t.economic : t.political}</span></div><div className="news-content"><h3>{item.title}</h3><div className="news-meta"><span>{item.publishedAt ? new Date(item.publishedAt).toLocaleString(lang === "ar" ? "ar" : "en") : "—"}</span><span>{item.domain}</span></div></div></a>)}</div><div className="insight-section"><div className="insight-section-title"><Sparkles size={18} /><div><h2>{t.analysis}</h2><p>{lang === "ar" ? "تحليلات منشورة من مؤسسات ومراكز بحثية حول الاقتصاد والأسواق العالمية." : "Published analysis from research institutions and market publications."}</p></div></div><InsightList items={insights.filter((x) => x.kind === "analysis")} empty={t.noInsights} lang={lang} /></div><div className="insight-section"><div className="insight-section-title"><Landmark size={18} /><div><h2>{t.experts}</h2><p>{lang === "ar" ? "قراءات خبراء منشورة؛ لا ننسب رأياً لأي خبير ما لم يرد في المصدر الأصلي." : "Published expert commentary; we never attribute views beyond the original source."}</p></div></div><InsightList items={insights.filter((x) => x.kind === "expert")} empty={t.noInsights} lang={lang} /></div><p className="data-disclaimer">{lang === "ar" ? "الأخبار والقراءات روابط إلى مصادرها الأصلية، وليست اقتباسات أو توصيات من الدولار اليوم." : "News and reads link to their original sources and are not recommendations by Dollar Today."}</p></div></section>;
+}
+
+function InsightList({ items, empty, lang }: { items: InsightItem[]; empty: string; lang: Lang }) {
+  if (!items.length) return <p className="data-disclaimer">{empty}</p>;
+  return <div className="insight-list">{items.slice(0, 8).map((item) => <a className="insight-card" key={item.url} href={item.url} target="_blank" rel="noopener noreferrer"><span className="insight-card-kind">{item.kind === "expert" ? (lang === "ar" ? "رأي خبير" : "Expert view") : (lang === "ar" ? "تحليل" : "Analysis")}</span><b>{item.title}</b><small>{item.domain} · {item.publishedAt ? new Date(item.publishedAt).toLocaleDateString(lang === "ar" ? "ar" : "en") : "—"}</small></a>)}</div>;
 }
