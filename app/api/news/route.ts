@@ -19,9 +19,9 @@ function categoryFor(title: string): string {
 }
 
 function parseSeenDate(value: unknown): string | null {
-  if (typeof value !== "string" || !/^\\d{8}T\\d{6}Z$/.test(value)) return null;
+  if (typeof value !== "string" || !/^\d{8}T\d{6}Z$/.test(value)) return null;
   const iso = value.replace(
-    /^(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})Z$/,
+    /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/,
     "$1-$2-$3T$4:$5:$6Z",
   );
   const date = new Date(iso);
@@ -43,11 +43,11 @@ export async function GET() {
       headers: { Accept: "application/json", "User-Agent": "DollarToday/1.0 (economic headlines; https://github.com/salahkhuzay/dollar-today-)" },
       next: { revalidate: 900 },
     });
-    if (!response.ok) throw new Error(`GDELT returned ${response.status}`);
+    if (!response.ok) throw new Error(\`GDELT returned \${response.status}\`);
 
     const payload = (await response.json()) as { articles?: GdeltArticle[] };
     const articles = (Array.isArray(payload.articles) ? payload.articles : [])
-      .filter((item) => typeof item.title === "string" && typeof item.url === "string" && /^https?:\\/\\//.test(item.url))
+      .filter((item) => typeof item.title === "string" && typeof item.url === "string" && /^https?:\/\//.test(item.url))
       .map((item) => ({
         title: (item.title as string).trim(),
         url: item.url as string,
