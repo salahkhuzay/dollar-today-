@@ -43,7 +43,7 @@ export async function GET() {
       headers: { Accept: "application/json", "User-Agent": "DollarToday/1.0 (economic headlines; https://github.com/salahkhuzay/dollar-today-)" },
       next: { revalidate: 900 },
     });
-    if (!response.ok) throw new Error(\`GDELT returned \${response.status}\`);
+    if (!response.ok) throw new Error("GDELT returned " + response.status);
 
     const payload = (await response.json()) as { articles?: GdeltArticle[] };
     const articles = (Array.isArray(payload.articles) ? payload.articles : [])
