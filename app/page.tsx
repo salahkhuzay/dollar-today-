@@ -132,7 +132,7 @@ export default function Home() {
       <div className="ticker-window"><div className="ticker-track">
         {[0,1].map(copy => <div className="ticker-group" key={copy}>
           {currencies.slice(0,10).map(c => <div className="ticker-item" key={c.code + copy}>
-            <span className="ticker-flag">{c.flag}</span><b>{c.code}</b><span className="ticker-price">{ratesData?.rates?.[c.code] ? formatRate(ratesData.rates[c.code]) : "—"}</span><span className="ticker-change">{ratesData?.meta.globalSource ?? "بانتظار السعر"}</span>
+            <span className="ticker-flag">{c.flag}</span><b>{c.code}</b><span className="ticker-price">{rateInDisplayCurrency(c.code) !== null ? formatRate(rateInDisplayCurrency(c.code) as number, 6) : "—"}</span><span className="ticker-change">{ratesData?.meta.globalSource ?? "بانتظار السعر"}</span>
           </div>)}
         </div>)}
       </div></div>
@@ -168,23 +168,23 @@ export default function Home() {
       <div className="primary-rates">
         <article className="primary-rate-card main-rate">
           <div className="rate-card-top"><span className="rate-label"><span className="rate-live-dot"/> السعر الأبرز · السوق التركي</span><span className="rate-icon">₺</span></div>
-          <div className="pair-title"><span className="pair-flag">🇺🇸</span><b>الدولار الأمريكي</b><span className="pair-divider">/</span><span className="pair-flag">🇹🇷</span><b>الليرة التركية</b></div>
-          <div className="pair-code">USD <span>→</span> TRY</div>
-          <div className="pair-price">{formatRate(ratesData?.rates?.TRY)} <small>ليرة تركية</small></div>
+          <div className="pair-title"><b>{displayCurrency}</b><span className="pair-divider">/</span><span className="pair-flag">🇹🇷</span><b>الليرة التركية</b></div>
+          <div className="pair-code">{displayCurrency} <span>→</span> TRY</div>
+          <div className="pair-price">{formatRate(rateInDisplayCurrency("TRY") ?? undefined, 6)} <small>ليرة تركية</small></div>
           <div className="rate-card-bottom"><span>سعر الدولار مقابل الليرة التركية</span><span className="rate-pending">{ratesData?.meta.globalSource ?? "بانتظار مصدر موثوق"}</span></div>
         </article>
         <article className="primary-rate-card syria-rate">
           <div className="rate-card-top"><span className="rate-label">السوق السوري</span><span className="rate-icon">S£</span></div>
-          <div className="pair-title"><span className="pair-flag">🇺🇸</span><b>الدولار الأمريكي</b><span className="pair-divider">/</span><span className="pair-flag">🇸🇾</span><b>الليرة السورية</b></div>
-          <div className="pair-code">USD <span>→</span> SYP</div>
-          <div className="pair-price">{formatRate(ratesData?.syria.market?.mid, 0)} <small>ليرة سورية · السوق الموازي</small></div>
-          <div className="rate-card-bottom"><span>شراء {formatRate(ratesData?.syria.market?.buy, 0)} · مبيع {formatRate(ratesData?.syria.market?.sell, 0)}</span><span className="rate-pending">الرسمي: {formatRate(ratesData?.syria.official?.mid, 0)}</span></div>
+          <div className="pair-title"><b>{displayCurrency}</b><span className="pair-divider">/</span><span className="pair-flag">🇸🇾</span><b>الليرة السورية</b></div>
+          <div className="pair-code">{displayCurrency} <span>→</span> SYP</div>
+          <div className="pair-price">{formatRate(rateInDisplayCurrency("SYP") ?? undefined, 6)} <small>ليرة سورية · السوق الموازي</small></div>
+          <div className="rate-card-bottom"><span>شراء {formatRate((ratesData?.syria.market?.buy ?? 0) / (unitsPerUsd(displayCurrency) ?? 1), 6)} · مبيع {formatRate((ratesData?.syria.market?.sell ?? 0) / (unitsPerUsd(displayCurrency) ?? 1), 6)}</span><span className="rate-pending">الرسمي: {formatRate(ratesData?.syria.official?.mid ? ratesData.syria.official.mid / (unitsPerUsd(displayCurrency) ?? 1) : undefined, 6)}</span></div>
           <div className="panel-note">بيانات السوق السوري: <a href="https://liraty.com" target="_blank" rel="noreferrer">ليرتي (Liraty)</a> · آخر تحديث: {ratesData?.syria.market?.timestamp ? new Date(ratesData.syria.market.timestamp).toLocaleString("ar") : "غير متاح"}</div>
         </article>
       </div>
       <div className="secondary-rates">
-        <article className="secondary-rate-card"><span className="secondary-icon euro">€</span><div><small>اليورو مقابل الدولار</small><b>🇺🇸 USD <span>/</span> 🇪🇺 EUR</b></div><strong>{formatRate(ratesData?.rates?.EUR, 4)}</strong></article>
-        <article className="secondary-rate-card"><span className="secondary-icon sar">﷼</span><div><small>الدولار مقابل الريال السعودي</small><b>🇺🇸 USD <span>/</span> 🇸🇦 SAR</b></div><strong>{formatRate(ratesData?.rates?.SAR, 4)}</strong></article>
+        <article className="secondary-rate-card"><span className="secondary-icon euro">€</span><div><small>اليورو مقابل الدولار</small><b>🇺🇸 USD <span>/</span> 🇪🇺 EUR</b></div><strong>{formatRate(rateInDisplayCurrency("EUR") ?? undefined, 6)}</strong></article>
+        <article className="secondary-rate-card"><span className="secondary-icon sar">﷼</span><div><small>الدولار مقابل الريال السعودي</small><b>🇺🇸 USD <span>/</span> 🇸🇦 SAR</b></div><strong>{formatRate(rateInDisplayCurrency("SAR") ?? undefined, 6)}</strong></article>
       </div>
     </section>
 
