@@ -310,3 +310,30 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}
 .ticker-item .syrian-new-flag{margin-inline-end:1px}
 .favorite-card-icon .syrian-new-flag{width:32px;height:22px;flex-basis:32px}
 .currency-name>.syrian-new-flag{margin-inline-end:2px}
+
+
+/* Top navigation with focused section panels */
+.market-redesign .top-section-nav{display:flex;align-items:center;gap:9px;overflow-x:auto;scrollbar-width:thin;padding-top:17px;padding-bottom:8px;white-space:nowrap}
+.market-redesign .top-section-nav .side-nav-link{display:inline-flex;flex:0 0 auto;min-height:48px;padding:12px 15px;border:1px solid var(--line);border-radius:12px;background:#101a28;font-size:13px}
+.market-redesign .top-section-nav .side-nav-link>svg:last-child{opacity:.7}
+.market-redesign .dashboard-layout-no-sidebar{display:block;padding-top:18px}
+.market-redesign .dashboard-layout-no-sidebar>.dashboard-content{width:100%;min-width:0}
+.market-redesign .dashboard-layout-no-sidebar .side-nav{display:none}
+.market-redesign .market-section{display:none}
+.market-redesign .market-section:target{display:block;position:fixed;z-index:1001;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(920px,calc(100vw - 28px));max-height:86vh;overflow-y:auto;padding:0;border:1px solid rgba(135,164,193,.28);border-radius:20px;background:#101a28;box-shadow:0 24px 90px rgba(0,0,0,.62);scroll-margin:0}
+.market-redesign .market-section:target:before{content:"";position:fixed;z-index:-1;inset:-100vh -100vw;background:rgba(3,8,15,.78);backdrop-filter:blur(5px)}
+.market-redesign .market-section:target .section-dropdown{border:0;border-radius:20px;background:transparent;overflow:visible}
+.market-redesign .market-section:target .section-dropdown>summary{display:none}
+.market-redesign .market-section:target .dropdown-content{display:block;padding:24px;border:0}
+.market-redesign .market-section:target .dropdown-content.asset-grid{display:grid}
+.market-redesign .market-section:target .dropdown-content.converter-panel{display:grid}
+.market-redesign .market-section:target .dropdown-content.ai-panel{display:block}
+.market-redesign .market-section:target .section-dropdown>.data-disclaimer{margin:0 24px 24px}
+@media(max-width:760px){
+ .market-redesign .top-section-nav{gap:7px;padding-top:12px;padding-bottom:5px}
+ .market-redesign .top-section-nav .side-nav-link{min-height:46px;padding:10px 12px;font-size:11px}
+ .market-redesign .dashboard-layout-no-sidebar{padding-top:12px}
+ .market-redesign .market-section:target{width:calc(100vw - 20px);max-height:84vh;border-radius:16px}
+ .market-redesign .market-section:target .dropdown-content{padding:15px}
+ .market-redesign .market-section:target .dropdown-content.asset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
