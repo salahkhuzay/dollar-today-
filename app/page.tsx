@@ -38,6 +38,12 @@ const currencies: Currency[] = [
   { code: "EGP", name: "الجنيه المصري", flag: "🇪🇬", buy: "—", sell: "—", change: "—" }
 ];
 const sections = ["الكل", "سورية", "تركيا", "الخليج", "اقتصاد عالمي", "سياسة"];
+const displayCurrencies = [
+  ["USD", "الدولار الأمريكي"], ["SYP", "الليرة السورية"], ["TRY", "الليرة التركية"],
+  ["EUR", "اليورو"], ["SAR", "الريال السعودي"], ["AED", "الدرهم الإماراتي"],
+  ["GBP", "الجنيه الإسترليني"], ["KWD", "الدينار الكويتي"], ["EGP", "الجنيه المصري"],
+  ["QAR", "الريال القطري"], ["BHD", "الدينار البحريني"], ["OMR", "الريال العُماني"], ["JOD", "الدينار الأردني"]
+] as const;
 const news = [
   { category: "سورية", tag: "اقتصاد", title: "اقتصاد سورية وأسواق الصرف", summary: "متابعة القرارات الاقتصادية والتجارة والطاقة وحركة الأسواق المحلية.", source: "سيظهر مصدر الخبر عند الربط" },
   { category: "تركيا", tag: "أسواق", title: "تركيا: الليرة والسياسة النقدية", summary: "قرارات البنك المركزي والتضخم والتجارة والاستثمار والعلاقات الإقليمية.", source: "سيظهر مصدر الخبر عند الربط" },
@@ -64,6 +70,10 @@ function MarketWave() {
 export default function Home() {
   const [query, setQuery] = useState("");
   const [section, setSection] = useState("الكل");
+  const [displayCurrency, setDisplayCurrency] = useState("USD");
+  const [converterFrom, setConverterFrom] = useState("USD");
+  const [converterTo, setConverterTo] = useState("TRY");
+  const [converterAmount, setConverterAmount] = useState("1");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [ratesData, setRatesData] = useState<RatesPayload | null>(null);
   const [ratesLoading, setRatesLoading] = useState(true);
@@ -93,9 +103,9 @@ export default function Home() {
     .filter(c => !["USD","TRY","SYP","EUR","SAR"].includes(c.code))
     .filter(c => (c.name + " " + c.code).toLowerCase().includes(query.toLowerCase()))
     .map(c => {
-      const rate = ratesData?.rates?.[c.code];
-      return rate ? { ...c, buy: formatRate(rate), sell: formatRate(rate) } : c;
-    }), [query, ratesData]);
+      const rate = rateInDisplayCurrency(c.code);
+      return rate !== null ? { ...c, buy: formatRate(rate, 6), sell: formatRate(rate, 6) } : c;
+    }), [query, ratesData, displayCurrency]);
   useEffect(() => {
     let active = true;
     fetch("/api/news", { cache: "no-store" })
@@ -181,11 +191,11 @@ export default function Home() {
     <section id="currencies" className="container section-block">
       <div className="section-heading"><div><div className="section-kicker">CURRENCY EXCHANGE</div><h2>أسعار <span>العملات</span></h2><p>الأسعار مقابل الدولار الأمريكي · مرتبة حسب أولويات الموقع</p></div><div className="section-live"><span className="status-pulse"/> {ratesData?.meta.globalSource ?? (ratesLoading ? "جارٍ التحميل" : "المصدر غير متاح")}</div></div>
       <div className="market-panel">
-        <div className="panel-toolbar"><div className="panel-title"><BarChart3 size={19}/> لوحة أسعار الصرف</div><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن عملة أو رمز..."/></label></div>
-        <div className="currency-head"><span>العملة</span><span>شراء</span><span>مبيع</span><span>التغير</span></div>
+        <div className="panel-toolbar"><div className="panel-title"><BarChart3 size={19}/> لوحة أسعار الصرف</div><div className="rates-controls"><label className="currency-select-label">عرض الأسعار مقابل <select value={displayCurrency} onChange={e => setDisplayCurrency(e.target.value)}>{displayCurrencies.map(([code,name]) => <option value={code} key={code}>{code} — {name}</option>)}</select></label><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن عملة أو رمز..."/></label></div></div>
+        <div className="currency-head"><span>العملة</span><span>سعر مرجعي</span><span>مقابل 1</span><span>التغير</span></div>
         {filtered.map((c,i)=><div className="currency-row" key={c.code} style={{"--row-delay":i*45+"ms"} as React.CSSProperties}><div className="currency-name"><span className="currency-flag">{c.flag}</span><span><b>{c.name}</b><small>{c.code}</small></span></div><b className="price-value">{c.buy}</b><b className="price-value">{c.sell}</b><span className="change-flat">{c.change}</span></div>)}
         {filtered.length===0&&<div className="empty-state">لا توجد عملة مطابقة لبحثك.</div>}
-        <div className="panel-note"><ShieldCheck size={15}/> المصدر العالمي: {ratesData?.meta.globalSource ?? "غير متاح"}. أسعار الليرة السورية مستقلة، ولا تُعرض عند غياب مصدر موثوق.</div>
+        <div className="panel-note"><ShieldCheck size={15}/> العملة المرجعية المختارة: {displayCurrency}. الأسعار العالمية مرجعية يومية وليست أسعار شراء وبيع لدى الصرافين؛ وعند اختيار SYP يُستخدم سعر السوق الموازي للتحويل مع إبقاء السعر الرسمي منفصلاً في بطاقة سورية.</div>
       </div>
     </section>
 
@@ -199,7 +209,7 @@ export default function Home() {
     </section>
 
     <section id="converter" className="container section-block">
-      <div className="converter-panel"><div className="converter-copy"><div className="section-kicker">SMART CONVERTER</div><h2>حوّل عملتك <span>بسهولة</span></h2><p>محول العملات سيعمل مباشرة بعد توصيل أسعار الصرف الموثوقة.</p></div><div className="converter-fields"><div className="converter-field"><small>المبلغ</small><strong>1.00</strong><span>USD · دولار أمريكي</span></div><ArrowLeftRight className="converter-swap"/><div className="converter-field"><small>العملة المستهدفة</small><strong>— — —</strong><span>اختر العملة بعد تفعيل المحول</span></div></div><div className="converter-foot"><ShieldCheck size={15}/> أسعار التحويل مرتبطة بالمصدر وتوقيت آخر تحديث.</div></div>
+      <div className="converter-panel"><div className="converter-copy"><div className="section-kicker">SMART CONVERTER</div><h2>حوّل عملتك <span>بسهولة</span></h2><p>تحويل مباشر باستخدام أسعار الصرف المخزنة مؤقتاً. العملة الافتراضية USD.</p></div><div className="converter-fields"><div className="converter-field"><small>المبلغ والعملة المصدر</small><input aria-label="المبلغ المراد تحويله" type="number" min="0" step="any" value={converterAmount} onChange={e=>setConverterAmount(e.target.value)}/><select aria-label="عملة المصدر" value={converterFrom} onChange={e=>setConverterFrom(e.target.value)}>{displayCurrencies.map(([code,name])=><option value={code} key={code}>{code} — {name}</option>)}</select></div><ArrowLeftRight className="converter-swap"/><div className="converter-field"><small>العملة المستهدفة</small><strong>{convertedAmount === null ? "—" : formatRate(convertedAmount, 6)}</strong><select aria-label="العملة المستهدفة" value={converterTo} onChange={e=>setConverterTo(e.target.value)}>{displayCurrencies.map(([code,name])=><option value={code} key={code}>{code} — {name}</option>)}</select></div></div><div className="converter-foot"><ShieldCheck size={15}/> {convertedAmount === null ? "سعر التحويل غير متاح حالياً من المصادر المتصلة." : "1 " + converterFrom + " = " + formatRate((usdValueOf(converterFrom) ?? 0) / (usdValueOf(converterTo) ?? 1), 6) + " " + converterTo} · التحويل لا يغير عملة عرض الذهب أو النفط أو المؤشرات أو الأصول الرقمية.</div></div>
     </section>
 
     <section id="news" className="container section-block news-section">
