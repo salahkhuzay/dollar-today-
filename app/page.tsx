@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpLeft, BarChart3, Bell,
   ChevronLeft, Clock3, Coins, Globe2, Landmark, Menu, Newspaper, Search, Gem, CircleDollarSign,
@@ -8,6 +8,20 @@ import {
 } from "lucide-react";
 
 type Currency = { code: string; name: string; flag: string; buy: string; sell: string; change: string };
+type NewsItem = { title: string; url: string; domain: string; publishedAt: string | null; category: string; sourceCountry: string | null };
+type NewsPayload = { articles: NewsItem[]; source: string; updatedAt: string; unavailable?: boolean };
+type RatesPayload = {
+  rates: Record<string, number>;
+  syria: {
+    market: { buy: number; sell: number; mid: number; timestamp: string | null; source: string; unit: "SYP_NEW" | "SYP_OLD" } | null;
+    official: { buy: number; sell: number; mid: number; timestamp: string | null; source: string } | null;
+  };
+  meta: { globalSource: string | null; globalUpdatedAt: string | null; globalRateDate?: string | null; globalAvailable: boolean };
+};
+const formatRate = (value?: number, digits = 2) =>
+  typeof value === "number" && Number.isFinite(value)
+    ? new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value)
+    : "—";
 const currencies: Currency[] = [
   { code: "USD", name: "الدولار الأمريكي", flag: "🇺🇸", buy: "—", sell: "—", change: "—" },
   { code: "TRY", name: "الليرة التركية", flag: "🇹🇷", buy: "—", sell: "—", change: "—" },
@@ -51,13 +65,56 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [section, setSection] = useState("الكل");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const filtered = useMemo(() => currencies.filter(c => !["USD","TRY","SYP","EUR","SAR"].includes(c.code) && (c.name + " " + c.code).toLowerCase().includes(query.toLowerCase())), [query]);
-  const filteredNews = news.filter(n => section === "الكل" || n.category === section || (section === "اقتصاد عالمي" && n.tag !== "سياسة"));
+  const [ratesData, setRatesData] = useState<RatesPayload | null>(null);
+  const [ratesLoading, setRatesLoading] = useState(true);
+  const [newsData, setNewsData] = useState<NewsPayload | null>(null);
+  const [newsLoading, setNewsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const loadRates = async () => {
+      try {
+        const response = await fetch("/api/rates", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Rates API returned ${response.status}`);
+        const payload = (await response.json()) as RatesPayload;
+        if (active) setRatesData(payload);
+      } catch (error) {
+        console.error("Unable to load cached currency rates", error);
+      } finally {
+        if (active) setRatesLoading(false);
+      }
+    };
+    void loadRates();
+    const interval = window.setInterval(loadRates, 5 * 60 * 1000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, []);
+
+  const filtered = useMemo(() => currencies
+    .filter(c => !["USD","TRY","SYP","EUR","SAR"].includes(c.code))
+    .filter(c => (c.name + " " + c.code).toLowerCase().includes(query.toLowerCase()))
+    .map(c => {
+      const rate = ratesData?.rates?.[c.code];
+      return rate ? { ...c, buy: formatRate(rate), sell: formatRate(rate) } : c;
+    }), [query, ratesData]);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/news", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error(`News API returned ${response.status}`);
+        return await response.json() as NewsPayload;
+      })
+      .then(payload => { if (active) setNewsData(payload); })
+      .catch(error => console.error("Unable to load economic news", error))
+      .finally(() => { if (active) setNewsLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const filteredNews = (newsData?.articles ?? []).filter(item => section === "الكل" || item.category === section);
 
   return <main className="site-shell">
     <div className="topline"><div className="container topline-inner">
       <div className="topline-left"><span className="live-dot" /> منصة الدولار اليوم <span className="topline-sep">/</span><span>الأسواق بين يديك</span></div>
-      <div className="topline-right"><Clock3 size={13}/> تحديث البيانات: بعد تفعيل مصادر الأسعار</div>
+      <div className="topline-right"><Clock3 size={13}/> {ratesData?.meta.globalUpdatedAt ? `آخر تحديث: ${new Date(ratesData.meta.globalUpdatedAt).toLocaleString("ar")}` : ratesData?.meta.globalRateDate ? `تاريخ السعر المرجعي: ${ratesData.meta.globalRateDate}` : ratesLoading ? "جارٍ تحميل الأسعار" : "الأسعار المرجعية غير متاحة"}</div>
     </div></div>
 
     <div className="ticker-shell" aria-label="شريط العملات المتحرك">
@@ -65,7 +122,7 @@ export default function Home() {
       <div className="ticker-window"><div className="ticker-track">
         {[0,1].map(copy => <div className="ticker-group" key={copy}>
           {currencies.slice(0,10).map(c => <div className="ticker-item" key={c.code + copy}>
-            <span className="ticker-flag">{c.flag}</span><b>{c.code}</b><span className="ticker-price">—</span><span className="ticker-change">بانتظار السعر</span>
+            <span className="ticker-flag">{c.flag}</span><b>{c.code}</b><span className="ticker-price">{ratesData?.rates?.[c.code] ? formatRate(ratesData.rates[c.code]) : "—"}</span><span className="ticker-change">{ratesData?.meta.globalSource ?? "بانتظار السعر"}</span>
           </div>)}
         </div>)}
       </div></div>
@@ -97,37 +154,38 @@ export default function Home() {
     </section>
 
     <section className="container rates-overview" aria-label="أسعار الصرف الرئيسية">
-      <div className="rates-focus-heading"><div><div className="section-kicker">TOP EXCHANGE RATES</div><h2>أسعار الصرف <span>مباشرة على الواجهة</span></h2></div><span className="section-live"><i className="status-pulse"/> بانتظار ربط مصدر الأسعار</span></div>
+      <div className="rates-focus-heading"><div><div className="section-kicker">TOP EXCHANGE RATES</div><h2>أسعار الصرف <span>مباشرة على الواجهة</span></h2></div><span className="section-live"><i className="status-pulse"/> {ratesData?.meta.globalSource ?? (ratesLoading ? "جارٍ التحميل" : "المصدر غير متاح")}</span></div>
       <div className="primary-rates">
         <article className="primary-rate-card main-rate">
           <div className="rate-card-top"><span className="rate-label"><span className="rate-live-dot"/> السعر الأبرز · السوق التركي</span><span className="rate-icon">₺</span></div>
           <div className="pair-title"><span className="pair-flag">🇺🇸</span><b>الدولار الأمريكي</b><span className="pair-divider">/</span><span className="pair-flag">🇹🇷</span><b>الليرة التركية</b></div>
           <div className="pair-code">USD <span>→</span> TRY</div>
-          <div className="pair-price">— <small>ليرة تركية</small></div>
-          <div className="rate-card-bottom"><span>سعر الصرف</span><span className="rate-pending">سيظهر السعر بعد الربط</span></div>
+          <div className="pair-price">{formatRate(ratesData?.rates?.TRY)} <small>ليرة تركية</small></div>
+          <div className="rate-card-bottom"><span>سعر الدولار مقابل الليرة التركية</span><span className="rate-pending">{ratesData?.meta.globalSource ?? "بانتظار مصدر موثوق"}</span></div>
         </article>
         <article className="primary-rate-card syria-rate">
           <div className="rate-card-top"><span className="rate-label">السوق السوري</span><span className="rate-icon">S£</span></div>
           <div className="pair-title"><span className="pair-flag">🇺🇸</span><b>الدولار الأمريكي</b><span className="pair-divider">/</span><span className="pair-flag">🇸🇾</span><b>الليرة السورية</b></div>
           <div className="pair-code">USD <span>→</span> SYP</div>
-          <div className="pair-price">— <small>ليرة سورية</small></div>
-          <div className="rate-card-bottom"><span>رسمي / موازي</span><span className="rate-pending">سيظهر السعر بعد الربط</span></div>
+          <div className="pair-price">{formatRate(ratesData?.syria.market?.mid, 0)} <small>ليرة سورية · السوق الموازي</small></div>
+          <div className="rate-card-bottom"><span>شراء {formatRate(ratesData?.syria.market?.buy, 0)} · مبيع {formatRate(ratesData?.syria.market?.sell, 0)}</span><span className="rate-pending">الرسمي: {formatRate(ratesData?.syria.official?.mid, 0)}</span></div>
+          <div className="panel-note">بيانات السوق السوري: <a href="https://liraty.com" target="_blank" rel="noreferrer">ليرتي (Liraty)</a> · آخر تحديث: {ratesData?.syria.market?.timestamp ? new Date(ratesData.syria.market.timestamp).toLocaleString("ar") : "غير متاح"}</div>
         </article>
       </div>
       <div className="secondary-rates">
-        <article className="secondary-rate-card"><span className="secondary-icon euro">€</span><div><small>اليورو مقابل الدولار</small><b>🇪🇺 EUR <span>/</span> 🇺🇸 USD</b></div><strong>—</strong></article>
-        <article className="secondary-rate-card"><span className="secondary-icon sar">﷼</span><div><small>الريال السعودي مقابل الدولار</small><b>🇸🇦 SAR <span>/</span> 🇺🇸 USD</b></div><strong>—</strong></article>
+        <article className="secondary-rate-card"><span className="secondary-icon euro">€</span><div><small>اليورو مقابل الدولار</small><b>🇺🇸 USD <span>/</span> 🇪🇺 EUR</b></div><strong>{formatRate(ratesData?.rates?.EUR, 4)}</strong></article>
+        <article className="secondary-rate-card"><span className="secondary-icon sar">﷼</span><div><small>الدولار مقابل الريال السعودي</small><b>🇺🇸 USD <span>/</span> 🇸🇦 SAR</b></div><strong>{formatRate(ratesData?.rates?.SAR, 4)}</strong></article>
       </div>
     </section>
 
     <section id="currencies" className="container section-block">
-      <div className="section-heading"><div><div className="section-kicker">CURRENCY EXCHANGE</div><h2>أسعار <span>العملات</span></h2><p>الأسعار مقابل الدولار الأمريكي · مرتبة حسب أولويات الموقع</p></div><div className="section-live"><span className="status-pulse"/> مصدر الأسعار غير مربوط</div></div>
+      <div className="section-heading"><div><div className="section-kicker">CURRENCY EXCHANGE</div><h2>أسعار <span>العملات</span></h2><p>الأسعار مقابل الدولار الأمريكي · مرتبة حسب أولويات الموقع</p></div><div className="section-live"><span className="status-pulse"/> {ratesData?.meta.globalSource ?? (ratesLoading ? "جارٍ التحميل" : "المصدر غير متاح")}</div></div>
       <div className="market-panel">
         <div className="panel-toolbar"><div className="panel-title"><BarChart3 size={19}/> لوحة أسعار الصرف</div><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن عملة أو رمز..."/></label></div>
         <div className="currency-head"><span>العملة</span><span>شراء</span><span>مبيع</span><span>التغير</span></div>
         {filtered.map((c,i)=><div className="currency-row" key={c.code} style={{"--row-delay":i*45+"ms"} as React.CSSProperties}><div className="currency-name"><span className="currency-flag">{c.flag}</span><span><b>{c.name}</b><small>{c.code}</small></span></div><b className="price-value">{c.buy}</b><b className="price-value">{c.sell}</b><span className="change-flat">{c.change}</span></div>)}
         {filtered.length===0&&<div className="empty-state">لا توجد عملة مطابقة لبحثك.</div>}
-        <div className="panel-note"><ShieldCheck size={15}/> لن تظهر أسعار فعلية قبل اعتماد مصدر موثوق، مع فصل السعر الرسمي عن الموازي حيث يلزم.</div>
+        <div className="panel-note"><ShieldCheck size={15}/> المصدر العالمي: {ratesData?.meta.globalSource ?? "غير متاح"}. أسعار الليرة السورية مستقلة، ولا تُعرض عند غياب مصدر موثوق.</div>
       </div>
     </section>
 
@@ -147,8 +205,17 @@ export default function Home() {
     <section id="news" className="container section-block news-section">
       <div className="section-heading"><div><div className="section-kicker">REGIONAL BRIEFING</div><h2>المشهد <span>الإخباري</span></h2><p>اقتصاد وسياسة من سورية وتركيا ودول الخليج</p></div><a className="all-news" href="#news">كل التغطيات <ChevronLeft size={16}/></a></div>
       <div className="news-tabs">{sections.map(s=><button key={s} onClick={()=>setSection(s)} className={section===s?"selected":""}>{s}</button>)}</div>
-      <div className="news-grid">{filteredNews.map((n,i)=><article className="news-card" key={n.category+n.title}><div className="news-art"><span className="news-number">0{i+1}</span><span className="news-symbol">{n.category==="تركيا"?"₺":n.category==="الخليج"?"◈":n.category==="سياسة"?"◎":n.category==="اقتصاد عالمي"?"↗":"◉"}</span><span className="news-category">{n.category} / {n.tag}</span></div><div className="news-content"><h3>{n.title}</h3><p>{n.summary}</p><div className="news-meta"><span><Clock3 size={13}/> بانتظار النشر</span><span>{n.source}</span></div></div></article>)}</div>
-      <div className="editorial-note"><Newspaper size={17}/><span>هذه مساحات تصميمية للأقسام وليست أخباراً منشورة. ستظهر الأخبار الفعلية مع عنوانها ومصدرها ورابطها وتاريخ النشر بعد ربط مصادر التحرير.</span></div>
+      {newsLoading && <div className="editorial-note"><Clock3 size={17}/><span>جارٍ جلب أحدث الأخبار الاقتصادية…</span></div>}
+      {!newsLoading && filteredNews.length === 0 && <div className="editorial-note"><Newspaper size={17}/><span>لا تتوفر أخبار مطابقة حالياً. قد يتوقف مزود الأخبار مؤقتاً أو لا تكون هناك نتائج ضمن الفترة المحددة.</span></div>}
+      <div className="news-grid">{filteredNews.map((n,i)=><article className="news-card" key={n.url}>
+        <a href={n.url} target="_blank" rel="noopener noreferrer" className="news-article-link" aria-label={`اقرأ الخبر: ${n.title}`}>
+          <div className="news-art"><span className="news-number">{String(i+1).padStart(2,"0")}</span><span className="news-symbol">{n.category==="العملات"?"$":n.category==="الذهب"?"Au":n.category==="الطاقة"?"◈":"↗"}</span><span className="news-category">{n.category}</span></div>
+          <div className="news-content"><h3>{n.title}</h3><p>للاطلاع على تفاصيل الخبر وسياقه، انتقل إلى المصدر الأصلي.</p>
+            <div className="news-meta"><span><Clock3 size={13}/>{n.publishedAt ? new Date(n.publishedAt).toLocaleString("ar") : "وقت الرصد غير متاح"}</span><span>{n.domain}</span></div>
+          </div>
+        </a>
+      </article>)}</div>
+      <div className="editorial-note"><Newspaper size={17}/><span>عناوين وروابط الأخبار مجمعة عبر مشروع GDELT، وتبقى المقالات وحقوق نشرها للمواقع الأصلية. لا ننقل نصوص المقالات. قد تتفاوت التغطية العربية، ولا تمثل العناوين توصية استثمارية.</span></div>
     </section>
 
     <footer className="site-footer"><div className="container footer-main"><div className="brand footer-brand"><span className="brand-mark"><TrendingUp size={24}/></span><span><strong>الدولار <em>اليوم</em></strong><small>DOLLAR TODAY</small></span></div><p>منصة لمتابعة أسعار الصرف والذهب وأخبار الاقتصاد والسياسة في المنطقة.</p><div className="footer-links"><a href="#currencies">أسعار العملات</a><a href="#assets">الذهب والطاقة</a><a href="#news">الأخبار</a></div></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} الدولار اليوم</span><span>البيانات لأغراض المعلومات، وليست توصية مالية.</span></div></footer>
