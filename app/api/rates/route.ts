@@ -42,13 +42,13 @@ async function getHarem(): Promise<ProviderResult> {
   return await new Promise((resolve, reject) => {
     const socket = io("wss://hrmsocketonly.haremaltin.com:443", {
       transports: ["websocket"],
-      timeout: 8000,
+      timeout: 3500,
       reconnection: false,
     });
     const timer = setTimeout(() => {
       socket.close();
       reject(new Error("Harem socket timeout"));
-    }, 9000);
+    }, 4000);
     socket.once("connect_error", (error) => {
       clearTimeout(timer);
       socket.close();
@@ -115,11 +115,12 @@ async function getCurrencyApiFallback(): Promise<ProviderResult> {
 }
 
 async function getGlobalRates(): Promise<ProviderResult | null> {
-  let harem: ProviderResult | null = null;
-  try { harem = await getHarem(); } catch (error) { console.error("[rates] Harem failed; trying Frankfurter", error); }
-  let reference: ProviderResult | null = null;
-  try { reference = await getFrankfurter(); } catch (primaryError) {
-    console.error("[rates] Frankfurter failed; trying the free daily JSON mirror", primaryError);
+  const [haremResult, referenceResult] = await Promise.allSettled([getHarem(), getFrankfurter()]);
+  const harem = haremResult.status === "fulfilled" ? haremResult.value : null;
+  let reference = referenceResult.status === "fulfilled" ? referenceResult.value : null;
+  if (!harem && haremResult.status === "rejected") console.error("[rates] Harem failed; using reference provider", haremResult.reason);
+  if (!reference && referenceResult.status === "rejected") {
+    console.error("[rates] Frankfurter failed; trying the free daily JSON mirror", referenceResult.reason);
     try { reference = await getCurrencyApiFallback(); } catch (fallbackError) { console.error("[rates] All reference providers are unavailable", fallbackError); }
   }
   if (!harem && !reference) return null;
