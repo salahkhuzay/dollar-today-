@@ -167,7 +167,7 @@ export async function GET() {
       globalAvailable: Boolean(global),
       syriaMarketAvailable: Boolean(market),
       syriaOfficialAvailable: Boolean(official),
-      cachePolicy: "Harem live primary; Frankfurter daily reference fallback; Syria rates: 60s; shared CDN cache: 60s",
+      cachePolicy: "Harem live primary; Frankfurter daily reference fallback; fresh response required",
     },
-  }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } });
+  }, { headers: { "Cache-Control": "no-store, max-age=0, must-revalidate" } });
 }
