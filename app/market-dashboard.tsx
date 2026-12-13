@@ -50,7 +50,12 @@ const currencies = [
   ["SAR", "الريال السعودي", "Saudi Riyal", "🇸🇦"], ["AED", "الدرهم الإماراتي", "UAE Dirham", "🇦🇪"],
   ["GBP", "الجنيه الإسترليني", "British Pound", "🇬🇧"], ["EGP", "الجنيه المصري", "Egyptian Pound", "🇪🇬"],
   ["KWD", "الدينار الكويتي", "Kuwaiti Dinar", "🇰🇼"], ["QAR", "الريال القطري", "Qatari Riyal", "🇶🇦"],
-  ["JOD", "الدينار الأردني", "Jordanian Dinar", "🇯🇴"],
+  ["JOD", "الدينار الأردني", "Jordanian Dinar", "🇯🇴"], ["IQD", "الدينار العراقي", "Iraqi Dinar", "🇮🇶"],
+  ["JPY", "الين الياباني", "Japanese Yen", "🇯🇵"], ["CNY", "اليوان الصيني", "Chinese Yuan", "🇨🇳"],
+  ["RUB", "الروبل الروسي", "Russian Ruble", "🇷🇺"], ["CAD", "الدولار الكندي", "Canadian Dollar", "🇨🇦"],
+  ["SEK", "الكرونة السويدية", "Swedish Krona", "🇸🇪"], ["NOK", "الكرونة النرويجية", "Norwegian Krone", "🇳🇴"],
+  ["DKK", "الكرونة الدنماركية", "Danish Krone", "🇩🇰"], ["CHF", "الفرنك السويسري", "Swiss Franc", "🇨🇭"],
+  ["AUD", "الدولار الأسترالي", "Australian Dollar", "🇦🇺"], ["INR", "الروبية الهندية", "Indian Rupee", "🇮🇳"],
 ] as const;
 
 const menu = [
@@ -195,7 +200,7 @@ export default function MarketDashboard() {
 
   return <main className={`site-shell market-redesign ${theme === "light" ? "theme-light" : ""}`} dir={dir} lang={lang}>
     <div className="topline"><div className="container topline-inner"><div className="topline-left"><span className="live-dot" /> الدولار اليوم <span className="topline-sep">/</span> {t.home}</div><div className="topline-right"><Clock3 size={13} /> {busy ? t.loading : rates?.meta.globalRateDate ? `${t.updated}: ${rates.meta.globalRateDate}` : t.unavailable}</div></div></div>
-    <div className="ticker-shell ticker-currency"><div className="ticker-label">{t.currencies}</div><div className="ticker-window"><div className="ticker-track">{[0, 1].map((copyIndex) => <div className="ticker-group" key={copyIndex}>{currencies.slice(1, 9).map((c) => <div className="ticker-item" key={c[0] + copyIndex}><span>{c[0] === "SYP" ? <SyrianFlag /> : c[3]}</span><b>{c[0]}</b><span className="ticker-price">{fmt(perUsd(c[0]))}</span></div>)}</div>)}</div></div></div>
+    <div className="ticker-shell ticker-currency"><div className="ticker-label">{t.currencies}</div><div className="ticker-window"><div className="ticker-track">{[0, 1].map((copyIndex) => <div className="ticker-group" key={copyIndex}>{currencies.slice(1).map((c) => <div className="ticker-item" key={c[0] + copyIndex}><span>{c[0] === "SYP" ? <SyrianFlag /> : c[3]}</span><b>{c[0]}</b><span className="ticker-price">{fmt(perUsd(c[0]))}</span></div>)}</div>)}</div></div></div>
     <div className="ticker-shell ticker-assets"><div className="ticker-label">{lang === "ar" ? "أسواق" : "Markets"}</div><div className="ticker-window"><div className="ticker-track">{[0, 1].map((copyIndex) => <div className="ticker-group" key={copyIndex}>{(assets?.assets ?? []).slice(0, 8).map((x) => <div className="ticker-item" key={x.symbol + copyIndex}><span className="ticker-asset-icon" aria-hidden="true">{assetIcon(x.symbol)}</span><span>{x.name}</span><b className="ticker-price">{fmt(x.price)}</b></div>)}</div>)}</div></div><span className="ticker-unavailable">{assets?.source ?? t.unavailable}</span></div>
     <header className="main-header"><div className="container header-inner"><button className="dashboard-button" type="button" onClick={() => setDrawer(true)} aria-label={lang === "ar" ? "فتح لوحة التحكم" : "Open control panel"}><Menu size={23} /></button><a href="#favorites" className="brand"><span className="brand-mark"><TrendingUp size={24} /></span><span><strong>الدولار <em>اليوم</em></strong><small>DOLLAR TODAY · MARKETS</small></span></a><div className="header-actions"><label className="header-currency">{lang === "ar" ? "عملة العرض" : "Display currency"}<select aria-label="Display currency" value="USD" disabled><option>USD</option></select></label><span className="market-chip"><i className="status-pulse" /> {lang === "ar" ? "متابعة الأسواق" : "Market watch"}</span></div></div></header>
 

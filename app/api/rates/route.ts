@@ -19,7 +19,7 @@ type ProviderResult = {
   rateDate?: string | null;
 };
 
-const GLOBAL_SYMBOLS = "TRY,EUR,SAR,EGP,AED,KWD,QAR,BHD,OMR,JOD,GBP";
+const GLOBAL_SYMBOLS = "TRY,EUR,SAR,EGP,AED,KWD,QAR,BHD,OMR,JOD,GBP,IQD,JPY,CNY,RUB,CAD,SEK,NOK,DKK,CHF,AUD,INR";
 
 function validRate(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;

@@ -10,6 +10,7 @@ const yahooSymbols: Record<string, string> = {
   BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD", BNB: "BNB-USD", XRP: "XRP-USD",
   SPX: "^GSPC", NDX: "^NDX", DJI: "^DJI", DAX: "^GDAXI", FTSE: "^FTSE", N225: "^N225",
   EUR: "EURUSD=X", TRY: "USDTRY=X", SAR: "USDSAR=X", AED: "USDAED=X", GBP: "GBPUSD=X", EGP: "USDEGP=X", KWD: "USDKWD=X",
+  IQD: "IQD=X", JPY: "JPY=X", CNY: "CNY=X", RUB: "RUB=X", CAD: "CAD=X", SEK: "SEK=X", NOK: "NOK=X", DKK: "DKK=X", CHF: "CHF=X", AUD: "AUD=X", INR: "INR=X",
 };
 const ranges: Record<string, RangeConfig> = {
   year: { range: "1y", interval: "1d" },
