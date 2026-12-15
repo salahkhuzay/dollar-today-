@@ -38,25 +38,40 @@ function quoteMid(quotes: Record<string, HaremQuote>, code: string): number | nu
   return numberValue(quote?.kapanis);
 }
 
+async function getHaremSocketToken(): Promise<string | null> {
+  const headers = {
+    Accept: "text/html,application/xhtml+xml",
+    "User-Agent": "Mozilla/5.0",
+    Referer: "https://canlipiyasalar.haremaltin.com/",
+  };
+  const page = await fetch("https://canlipiyasalar.haremaltin.com/", { headers, cache: "no-store" });
+  if (!page.ok) return null;
+  const setCookie = page.headers.get("set-cookie")?.split(";")[0];
+  const tokenResponse = await fetch("https://canlipiyasalar.haremaltin.com/sock_t.php", {
+    headers: { ...headers, Accept: "application/json", ...(setCookie ? { Cookie: setCookie } : {}) },
+    cache: "no-store",
+  });
+  if (!tokenResponse.ok) return null;
+  const payload = (await tokenResponse.json()) as { t?: unknown };
+  return typeof payload.t === "string" && payload.t.length > 10 ? payload.t : null;
+}
+
 async function getHarem(): Promise<ProviderResult> {
   return await new Promise((resolve, reject) => {
-    const socket = io("wss://hrmsocketonly.haremaltin.com:443", {
+    let settled = false;
+    const finishReject = (error: unknown) => { if (!settled) { settled = true; reject(error); } };
+    const finishResolve = (result: ProviderResult) => { if (!settled) { settled = true; resolve(result); } };
+    getHaremSocketToken().then((token) => {
+      const socket = io("wss://hrmsocketonly.haremaltin.com:443", {
       transports: ["websocket"],
-      timeout: 3500,
+      query: token ? { t: token } : undefined,
+      timeout: 7000,
       reconnection: false,
-    });
-    const timer = setTimeout(() => {
-      socket.close();
-      reject(new Error("Harem socket timeout"));
-    }, 4000);
-    socket.once("connect_error", (error) => {
-      clearTimeout(timer);
-      socket.close();
-      reject(error);
-    });
-    socket.once("price_changed", (payload: { meta?: { time?: number }; data?: Record<string, HaremQuote> }) => {
-      clearTimeout(timer);
-      socket.close();
+      });
+      const timer = setTimeout(() => { socket.close(); finishReject(new Error("Harem socket timeout")); }, 8000);
+      socket.once("connect_error", (error) => { clearTimeout(timer); socket.close(); finishReject(error); });
+      socket.once("price_changed", (payload: { meta?: { time?: number }; data?: Record<string, HaremQuote> }) => {
+      clearTimeout(timer); socket.close();
       const quotes = payload.data ?? {};
       const rates: RateMap = {};
       const direct = ["TRY", "SAR", "QAR", "CAD", "JPY", "CHF"];
@@ -77,10 +92,11 @@ async function getHarem(): Promise<ProviderResult> {
         const value = quoteMid(quotes, source);
         if (value) rates[code] = 1 / value;
       }
-      if (!rates.TRY || !rates.EUR || !rates.SAR) return reject(new Error("Harem response is missing required currencies"));
+      if (!rates.TRY || !rates.EUR || !rates.SAR) return finishReject(new Error("Harem response is missing required currencies"));
       const updatedAt = typeof payload.meta?.time === "number" ? new Date(payload.meta.time).toISOString() : null;
-      resolve({ rates, source: "Harem Altın (primary)", updatedAt, rateDate: updatedAt?.slice(0, 10) ?? null });
-    });
+      finishResolve({ rates, source: "Harem Altın (primary, token-authenticated)", updatedAt, rateDate: updatedAt?.slice(0, 10) ?? null });
+      });
+    }).catch(finishReject);
   });
 }
 
