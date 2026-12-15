@@ -203,12 +203,11 @@ export default function MarketDashboard() {
     const connectToHarem = async () => {
       try {
         const tokenResponse = await fetch("/api/harem-token", { cache: "no-store" });
-        if (!tokenResponse.ok) throw new Error("Harem token unavailable");
-        const payload = (await tokenResponse.json()) as { token?: string | null };
-        if (cancelled || !payload.token) return;
+        const payload = tokenResponse.ok ? (await tokenResponse.json()) as { token?: string | null } : { token: null };
+        if (cancelled) return;
         socket = io("wss://hrmsocketonly.haremaltin.com:443", {
           transports: ["websocket"],
-          query: { t: payload.token },
+          ...(payload.token ? { query: { t: payload.token } } : {}),
           reconnection: true,
           reconnectionDelay: 1000,
           reconnectionDelayMax: 5000,
