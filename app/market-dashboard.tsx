@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { io, type Socket } from "socket.io-client";
 import {
   ArrowLeftRight,
   Bitcoin,
@@ -41,6 +42,7 @@ type NewsPayload = { articles: NewsItem[]; insights: InsightItem[]; source: stri
 type HistoryPoint = { time: string; value: number };
 type Detail = { symbol: string; type: "currency" | "asset"; label: string };
 type HistoryPayload = { points: HistoryPoint[]; source: string; unavailable?: boolean };
+type HaremQuote = { alis?: unknown; satis?: unknown; kapanis?: unknown };
 
 type Lang = "ar" | "en";
 
@@ -70,6 +72,34 @@ const menu = [
 const fmt = (n: number | null | undefined, digits = 2) => typeof n === "number" && Number.isFinite(n)
   ? new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n)
   : "—";
+
+function haremRates(payload: { data?: Record<string, HaremQuote> }) {
+  const quotes = payload.data ?? {};
+  const numberValue = (value: unknown) => {
+    const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value.replace(/,/g, "")) : NaN;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  };
+  const mid = (code: string) => {
+    const quote = quotes[code];
+    const buy = numberValue(quote?.alis);
+    const sell = numberValue(quote?.satis);
+    return buy && sell ? (buy + sell) / 2 : numberValue(quote?.kapanis);
+  };
+  const rates: Record<string, number> = {};
+  for (const code of ["TRY", "SAR", "QAR", "CAD", "JPY", "CHF"]) {
+    const value = mid(`USD${code}`);
+    if (value) rates[code] = value;
+  }
+  for (const code of ["EUR", "GBP", "AUD"]) {
+    const value = mid(`${code}USD`);
+    if (value) rates[code] = 1 / value;
+  }
+  for (const [code, pair] of [["AED", "AEDUSD"], ["KWD", "KWDUSD"], ["OMR", "OMRUSD"], ["JOD", "JODUSD"]] as const) {
+    const value = mid(pair);
+    if (value) rates[code] = ["KWD", "OMR", "JOD"].includes(code) ? 1 / value : value;
+  }
+  return rates;
+}
 
 const assetIcons: Record<string, string> = { XAU: "◈", XAG: "◇", PL: "✦", PA: "✧", BRENT: "🛢", WTI: "🛢", NG: "♨", BTC: "₿", ETH: "◆", SOL: "◎", BNB: "⬡", XRP: "✕", SPX: "▥", NDX: "▥", DJI: "▥", DAX: "▥", FTSE: "▥", N225: "▥" };
 const assetIcon = (symbol: string) => assetIcons[symbol] ?? "•";
@@ -165,6 +195,46 @@ export default function MarketDashboard() {
     void load();
     const id = window.setInterval(load, 120000);
     return () => { mounted = false; window.clearInterval(id); };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let socket: Socket | null = null;
+    const connectToHarem = async () => {
+      try {
+        const tokenResponse = await fetch("/api/harem-token", { cache: "no-store" });
+        if (!tokenResponse.ok) throw new Error("Harem token unavailable");
+        const payload = (await tokenResponse.json()) as { token?: string | null };
+        if (cancelled || !payload.token) return;
+        socket = io("wss://hrmsocketonly.haremaltin.com:443", {
+          transports: ["websocket"],
+          query: { t: payload.token },
+          reconnection: true,
+          reconnectionDelay: 1000,
+          reconnectionDelayMax: 5000,
+          timeout: 10000,
+        });
+        socket.on("price_changed", (quotePayload: { data?: Record<string, HaremQuote>; meta?: { time?: number } }) => {
+          const liveRates = haremRates(quotePayload);
+          if (!liveRates.TRY || !liveRates.EUR || !liveRates.SAR) return;
+          const updatedAt = typeof quotePayload.meta?.time === "number" ? new Date(quotePayload.meta.time).toISOString() : null;
+          setRates((current) => current ? {
+            ...current,
+            rates: { ...current.rates, ...liveRates },
+            meta: {
+              ...current.meta,
+              globalSource: "Harem Altın (live browser primary); Frankfurter for missing pairs",
+              globalRateDate: updatedAt?.slice(0, 10) ?? current.meta.globalRateDate,
+              globalAvailable: true,
+            },
+          } : current);
+        });
+      } catch (error) {
+        console.warn("[rates] Live Harem browser feed unavailable; keeping API fallback", error);
+      }
+    };
+    void connectToHarem();
+    return () => { cancelled = true; socket?.close(); };
   }, []);
 
   useEffect(() => {
