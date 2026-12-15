@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { io, type Socket } from "socket.io-client";
 import {
   ArrowLeftRight,
   Bitcoin,
@@ -42,7 +41,6 @@ type NewsPayload = { articles: NewsItem[]; insights: InsightItem[]; source: stri
 type HistoryPoint = { time: string; value: number };
 type Detail = { symbol: string; type: "currency" | "asset"; label: string };
 type HistoryPayload = { points: HistoryPoint[]; source: string; unavailable?: boolean };
-type HaremQuote = { alis?: unknown; satis?: unknown; kapanis?: unknown };
 
 type Lang = "ar" | "en";
 
@@ -72,34 +70,6 @@ const menu = [
 const fmt = (n: number | null | undefined, digits = 2) => typeof n === "number" && Number.isFinite(n)
   ? new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(n)
   : "—";
-
-function haremRates(payload: { data?: Record<string, HaremQuote> }) {
-  const quotes = payload.data ?? {};
-  const numberValue = (value: unknown) => {
-    const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value.replace(/,/g, "")) : NaN;
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-  };
-  const mid = (code: string) => {
-    const quote = quotes[code];
-    const buy = numberValue(quote?.alis);
-    const sell = numberValue(quote?.satis);
-    return buy && sell ? (buy + sell) / 2 : numberValue(quote?.kapanis);
-  };
-  const rates: Record<string, number> = {};
-  for (const code of ["TRY", "SAR", "QAR", "CAD", "JPY", "CHF"]) {
-    const value = mid(`USD${code}`);
-    if (value) rates[code] = value;
-  }
-  for (const code of ["EUR", "GBP", "AUD"]) {
-    const value = mid(`${code}USD`);
-    if (value) rates[code] = 1 / value;
-  }
-  for (const [code, pair] of [["AED", "AEDUSD"], ["KWD", "KWDUSD"], ["OMR", "OMRUSD"], ["JOD", "JODUSD"]] as const) {
-    const value = mid(pair);
-    if (value) rates[code] = ["KWD", "OMR", "JOD"].includes(code) ? 1 / value : value;
-  }
-  return rates;
-}
 
 const assetIcons: Record<string, string> = { XAU: "◈", XAG: "◇", PL: "✦", PA: "✧", BRENT: "🛢", WTI: "🛢", NG: "♨", BTC: "₿", ETH: "◆", SOL: "◎", BNB: "⬡", XRP: "✕", SPX: "▥", NDX: "▥", DJI: "▥", DAX: "▥", FTSE: "▥", N225: "▥" };
 const assetIcon = (symbol: string) => assetIcons[symbol] ?? "•";
@@ -198,45 +168,6 @@ export default function MarketDashboard() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    let socket: Socket | null = null;
-    const connectToHarem = async () => {
-      try {
-        const tokenResponse = await fetch("/api/harem-token", { cache: "no-store" });
-        const payload = tokenResponse.ok ? (await tokenResponse.json()) as { token?: string | null } : { token: null };
-        if (cancelled) return;
-        socket = io("wss://hrmsocketonly.haremaltin.com:443", {
-          transports: ["websocket"],
-          ...(payload.token ? { query: { t: payload.token } } : {}),
-          reconnection: true,
-          reconnectionDelay: 1000,
-          reconnectionDelayMax: 5000,
-          timeout: 10000,
-        });
-        socket.on("price_changed", (quotePayload: { data?: Record<string, HaremQuote>; meta?: { time?: number } }) => {
-          const liveRates = haremRates(quotePayload);
-          if (!liveRates.TRY || !liveRates.EUR || !liveRates.SAR) return;
-          const updatedAt = typeof quotePayload.meta?.time === "number" ? new Date(quotePayload.meta.time).toISOString() : null;
-          setRates((current) => current ? {
-            ...current,
-            rates: { ...current.rates, ...liveRates },
-            meta: {
-              ...current.meta,
-              globalSource: "Harem Altın (live browser primary); Frankfurter for missing pairs",
-              globalRateDate: updatedAt?.slice(0, 10) ?? current.meta.globalRateDate,
-              globalAvailable: true,
-            },
-          } : current);
-        });
-      } catch (error) {
-        console.warn("[rates] Live Harem browser feed unavailable; keeping API fallback", error);
-      }
-    };
-    void connectToHarem();
-    return () => { cancelled = true; socket?.close(); };
-  }, []);
-
-  useEffect(() => {
     if (!detail) { setHistory(null); return; }
     let mounted = true;
     fetch(`/api/history?symbol=${encodeURIComponent(detail.symbol)}&type=${detail.type}&range=${historyRange}`, { cache: "no-store" }).then((response) => response.json()).then((payload: HistoryPayload) => { if (mounted) setHistory(payload); }).catch(() => { if (mounted) setHistory({ points: [], source: "Unavailable", unavailable: true }); });
@@ -293,7 +224,7 @@ export default function MarketDashboard() {
         <section className="insights-strip" aria-label={lang === "ar" ? "التحليلات والقراءات" : "Analysis and expert reads"}><div className="insight-intro"><Sparkles size={20} /><div><b>{t.analysis}</b><p>{lang === "ar" ? "سياق عالمي من مواد منشورة ومصادر معلنة، لا تنبؤات مختلقة." : "Sourced global context, not invented forecasts."}</p></div></div><div className="insight-links"><button type="button" onClick={() => setActiveSection("news")}>{t.analysis}</button><button type="button" onClick={() => setActiveSection("news")}>{t.experts}</button></div></section>
 
         <div className={`section-frame-backdrop ${activeSection ? "" : "is-hidden"}`} style={{ display: activeSection ? "flex" : "none" }} role="dialog" aria-modal="true" aria-labelledby="section-frame-title" onClick={() => setActiveSection(null)}><div className="section-frame" onClick={(e) => e.stopPropagation()}><div className="section-frame-head"><strong id="section-frame-title">{activeSection ? sectionTitle(activeSection) : ""}</strong><button type="button" onClick={() => setActiveSection(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"}><X size={20} /></button></div><div className="section-frame-body">
-          {activeSection === "currencies" && <section className="section-block market-section tone-section-blue"><div className="dropdown-content"><div className="panel-toolbar"><div className="panel-title"><Globe2 size={18} /> {t.currencies}</div><label className="search-box"><Search size={16} /><input aria-label={lang === "ar" ? "البحث عن عملة" : "Search currency"} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={lang === "ar" ? "ابحث عن عملة أو رمز..." : "Search currency or code..."} /></label></div><div className="currency-head"><span>{lang === "ar" ? "العملة" : "Currency"}</span><span>{lang === "ar" ? "شراء" : "Buy"}</span><span>{lang === "ar" ? "مبيع" : "Sell"}</span><span>{lang === "ar" ? "التغير" : "Change"}</span><span>{lang === "ar" ? "مرجع" : "Reference"}</span><span>{t.source}</span></div><div className="currency-row" role="button" tabIndex={0} onClick={() => openDetail("SYP", "currency", lang === "ar" ? "الليرة السورية" : "Syrian pound")}><div className="currency-name"><SyrianFlag /><span><b>{lang === "ar" ? "الليرة السورية · الموازي" : "Syrian pound · parallel"}</b><small>SYP</small></span></div><b className="price-value">{fmt(rates?.syria.market?.buy)}</b><b className="price-value">{fmt(rates?.syria.market?.sell)}</b><span className="change-flat">—</span><b className="price-value">{fmt(rates?.syria.market?.mid)}</b><small>{rates?.syria.market?.source ?? t.unavailable}</small></div><div className="currency-row" role="button" tabIndex={0} onClick={() => openDetail("SYP", "currency", lang === "ar" ? "الليرة السورية الرسمية" : "Official Syrian pound")}><div className="currency-name"><SyrianFlag /><span><b>{lang === "ar" ? "الليرة السورية · الرسمي" : "Syrian pound · official"}</b><small>SYP official</small></span></div><b className="price-value">{fmt(rates?.syria.official?.buy)}</b><b className="price-value">{fmt(rates?.syria.official?.sell)}</b><span className="change-flat">—</span><b className="price-value">{fmt(rates?.syria.official?.mid)}</b><small>{rates?.syria.official?.source ?? t.unavailable}</small></div>{filteredCurrencies.filter((x) => x[0] !== "SYP").map((c) => <div className="currency-row" key={c[0]} role="button" tabIndex={0} onClick={() => openDetail(c[0], "currency", lang === "ar" ? c[1] : c[2])}><div className="currency-name"><span className="currency-flag">{c[3]}</span><span><b>{lang === "ar" ? c[1] : c[2]}</b><small>{c[0]}</small></span></div><b className="price-value">—</b><b className="price-value">—</b><span className="change-flat">—</span><b className="price-value">{fmt(perUsd(c[0]))}</b><small>{rates?.meta.globalSource ?? t.unavailable}</small></div>)}<p className="panel-note">{lang === "ar" ? "الأسعار العالمية مرجعية يومية، وسعر سورية إرشادي وقد يختلف حسب المدينة والجهة. تحقق من وحدة الليرة قبل الاستخدام." : "Global rates are daily references. Syria rates are indicative and can vary by city and source. Check the pound unit before use."}</p></div></section>}
+          {activeSection === "currencies" && <section className="section-block market-section tone-section-blue"><div className="dropdown-content"><div className="panel-toolbar"><div className="panel-title"><Globe2 size={18} /> {t.currencies}</div><label className="search-box"><Search size={16} /><input aria-label={lang === "ar" ? "البحث عن عملة" : "Search currency"} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={lang === "ar" ? "ابحث عن عملة أو رمز..." : "Search currency or code..."} /></label></div><div className="currency-head"><span>{lang === "ar" ? "العملة" : "Currency"}</span><span>{lang === "ar" ? "شراء" : "Buy"}</span><span>{lang === "ar" ? "مبيع" : "Sell"}</span><span>{lang === "ar" ? "التغير" : "Change"}</span><span>{lang === "ar" ? "مرجع" : "Reference"}</span><span>{t.source}</span></div><div className="currency-row" role="button" tabIndex={0} onClick={() => openDetail("SYP", "currency", lang === "ar" ? "الليرة السورية" : "Syrian pound")}><div className="currency-name"><SyrianFlag /><span><b>{lang === "ar" ? "الليرة السورية · الموازي" : "Syrian pound · parallel"}</b><small>SYP</small></span></div><b className="price-value">{fmt(rates?.syria.market?.buy)}</b><b className="price-value">{fmt(rates?.syria.market?.sell)}</b><span className="change-flat">—</span><b className="price-value">{fmt(rates?.syria.market?.mid)}</b><small>{rates?.syria.market?.source ?? t.unavailable}</small></div><div className="currency-row" role="button" tabIndex={0} onClick={() => openDetail("SYP", "currency", lang === "ar" ? "الليرة السورية الرسمية" : "Official Syrian pound")}><div className="currency-name"><SyrianFlag /><span><b>{lang === "ar" ? "الليرة السورية · الرسمي" : "Syrian pound · official"}</b><small>SYP official</small></span></div><b className="price-value">{fmt(rates?.syria.official?.buy)}</b><b className="price-value">{fmt(rates?.syria.official?.sell)}</b><span className="change-flat">—</span><b className="price-value">{fmt(rates?.syria.official?.mid)}</b><small>{rates?.syria.official?.source ?? t.unavailable}</small></div>{filteredCurrencies.filter((x) => x[0] !== "SYP").map((c) => <div className="currency-row" key={c[0]} role="button" tabIndex={0} onClick={() => openDetail(c[0], "currency", lang === "ar" ? c[1] : c[2])}><div className="currency-name"><span className="currency-flag">{c[3]}</span><span><b>{lang === "ar" ? c[1] : c[2]}</b><small>{c[0]}</small><em className="currency-reference-mobile">{lang === "ar" ? "مرجع" : "Ref"}: {fmt(perUsd(c[0]))}</em></span></div><b className="price-value">—</b><b className="price-value">—</b><span className="change-flat">—</span><b className="price-value">{fmt(perUsd(c[0]))}</b><small>{rates?.meta.globalSource ?? t.unavailable}</small></div>)}<p className="panel-note">{lang === "ar" ? "الأسعار العالمية مرجعية يومية، وسعر سورية إرشادي وقد يختلف حسب المدينة والجهة. تحقق من وحدة الليرة قبل الاستخدام." : "Global rates are daily references. Syria rates are indicative and can vary by city and source. Check the pound unit before use."}</p></div></section>}
           {activeSection === "commodities" && <AssetPanel assets={assets} ids={["XAU", "XAG", "PL", "PA", "BRENT", "WTI", "NG"]} title={t.commodities} lang={lang} onOpen={(symbol, label) => openDetail(symbol, "asset", label)} />}
           {activeSection === "crypto" && <AssetPanel assets={assets} ids={["BTC", "ETH", "SOL", "BNB", "XRP"]} title={t.crypto} lang={lang} crypto onOpen={(symbol, label) => openDetail(symbol, "asset", label)} />}
           {activeSection === "markets" && <AssetPanel assets={assets} ids={["SPX", "NDX", "DJI", "DAX", "FTSE", "N225"]} title={t.markets} lang={lang} onOpen={(symbol, label) => openDetail(symbol, "asset", label)} />}
