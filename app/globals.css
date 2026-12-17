@@ -374,3 +374,17 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}
 
 .currency-reference-mobile{display:none;font-style:normal;color:#55d8ad;font-size:10px;margin-top:3px}
 @media(max-width:760px){.currency-reference-mobile{display:block}}
+
+/* Mobile-first currency rows: keep the reference quote visible without horizontal scrolling. */
+@media(max-width:760px){
+ .market-redesign .currency-head,.market-redesign .currency-row{min-width:0;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding-inline:10px}
+ .market-redesign .currency-head span:nth-child(2),.market-redesign .currency-head span:nth-child(3),.market-redesign .currency-head span:nth-child(4),.market-redesign .currency-head span:nth-child(6),
+ .market-redesign .currency-row>*:nth-child(2),.market-redesign .currency-row>*:nth-child(3),.market-redesign .currency-row>*:nth-child(4),.market-redesign .currency-row>*:nth-child(6){display:none}
+ .market-redesign .currency-head span:nth-child(5){display:block;text-align:end}
+ .market-redesign .currency-row>*:nth-child(5){display:block;text-align:end}
+ .market-redesign .currency-name{min-width:0}
+ .market-redesign .currency-name>span:last-child{min-width:0}
+ .market-redesign .currency-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .market-redesign .currency-row{min-height:64px}
+ .market-redesign .price-value{font-size:14px}
+}
